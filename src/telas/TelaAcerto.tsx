@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { Avatar } from '../componentes/Avatar'
+import { Icone } from '../componentes/Icone'
 import { calcularAcerto } from '../lib/acerto'
 import { formatarReais } from '../lib/dinheiro'
 import { montarResumo, textoDaParte } from '../lib/resumo'
@@ -13,9 +15,15 @@ export function TelaAcerto({ nomeDaLista, participantes, pagamentos }: Props) {
 
   const acerto = calcularAcerto(participantes, pagamentos)
   const resumo = montarResumo(nomeDaLista, acerto)
+  const partes = textoDaParte(acerto)
 
   if (acerto.total === 0) {
-    return <p className="ajuda">Ainda não há pagamentos. Registre as compras na aba Pagamentos para ver o acerto.</p>
+    return (
+      <div className="vazio">
+        <h2>Ainda não há pagamentos</h2>
+        <p>Registre as compras na aba Pagamentos para ver quem paga quem.</p>
+      </div>
+    )
   }
 
   async function copiar() {
@@ -30,57 +38,66 @@ export function TelaAcerto({ nomeDaLista, participantes, pagamentos }: Props) {
 
   return (
     <>
-      <dl className="totais">
-        <div>
-          <dt>Total gasto</dt>
-          <dd>{formatarReais(acerto.total)}</dd>
-        </div>
-        <div>
-          <dt>Para cada um</dt>
-          <dd>{textoDaParte(acerto)}</dd>
-        </div>
-      </dl>
+      <section className="destaque">
+        <p>Para cada um</p>
+        <p className={partes.length > 14 ? 'valor longo' : 'valor'}>{partes}</p>
+        <p>Total gasto: {formatarReais(acerto.total)}</p>
+        <button className="botao dourado" onClick={() => void copiar()}>
+          <Icone nome={copiado === resumo ? 'certo' : 'copiar'} />
+          {copiado === resumo ? 'Resumo copiado' : 'Copiar resumo'}
+        </button>
+      </section>
 
-      <h2>Quem paga quem</h2>
-      {acerto.transferencias.length === 0 ? (
-        <p>Ninguém deve nada.</p>
-      ) : (
-        <ul className="etiquetas transferencias">
-          {acerto.transferencias.map((t) => (
-            <li key={`${t.de.id}-${t.para.id}`} className="etiqueta">
-              <p>
-                {t.de.nome} paga <strong>{formatarReais(t.valor)}</strong> para {t.para.nome}
-              </p>
+      {copiaManual && (
+        <div className="bloco formulario">
+          <label>
+            Não deu para copiar sozinho. Selecione o texto e copie:
+            <textarea readOnly rows={12} value={resumo} onFocus={(e) => e.target.select()} />
+          </label>
+        </div>
+      )}
+
+      <section className="bloco">
+        <h2>Quem paga quem</h2>
+        {acerto.transferencias.length === 0 ? (
+          <p>Ninguém deve nada.</p>
+        ) : (
+          <ul className="transferencias">
+            {acerto.transferencias.map((t) => (
+              <li key={`${t.de.id}-${t.para.id}`}>
+                <span className="caminho" aria-hidden="true">
+                  <Avatar id={t.de.id} participantes={participantes} />
+                  <Icone nome="seta" />
+                  <Avatar id={t.para.id} participantes={participantes} />
+                </span>
+                <p>
+                  {t.de.nome} paga <strong>{formatarReais(t.valor)}</strong> para {t.para.nome}
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="bloco">
+        <h2>Por pessoa</h2>
+        <ul className="saldos">
+          {acerto.pessoas.map(({ pessoa, pagou, parte, saldo }) => (
+            <li key={pessoa.id}>
+              <Avatar id={pessoa.id} participantes={participantes} />
+              <span className="texto">
+                <strong>{pessoa.nome}</strong>
+                <small>Pagou {formatarReais(pagou)}</small>
+                <small>Parte: {formatarReais(parte)}</small>
+              </span>
+              <span className={saldo < 0 ? 'saldo deve' : saldo > 0 ? 'saldo recebe' : 'saldo'}>
+                {saldo === 0 ? 'Quite' : saldo > 0 ? 'Recebe' : 'Deve'}
+                {saldo !== 0 && <strong>{formatarReais(Math.abs(saldo))}</strong>}
+              </span>
             </li>
           ))}
         </ul>
-      )}
-
-      <button className="botao" onClick={() => void copiar()}>
-        {copiado === resumo ? 'Resumo copiado' : 'Copiar resumo'}
-      </button>
-      {copiaManual && (
-        <div className="campo copia-manual">
-          <label htmlFor="resumo">Não deu para copiar sozinho. Selecione o texto e copie:</label>
-          <textarea id="resumo" readOnly rows={12} value={resumo} onFocus={(e) => e.target.select()} />
-        </div>
-      )}
-
-      <h2>Por pessoa</h2>
-      <ul className="linhas">
-        {acerto.pessoas.map(({ pessoa, pagou, parte, saldo }) => (
-          <li key={pessoa.id} className="saldo">
-            <strong>{pessoa.nome}</strong>
-            <strong className={saldo < 0 ? 'deve' : undefined}>
-              {saldo > 0 && `Recebe ${formatarReais(saldo)}`}
-              {saldo < 0 && `Deve ${formatarReais(-saldo)}`}
-              {saldo === 0 && 'Quite'}
-            </strong>
-            <small>Pagou {formatarReais(pagou)}</small>
-            <small>Parte: {formatarReais(parte)}</small>
-          </li>
-        ))}
-      </ul>
+      </section>
     </>
   )
 }

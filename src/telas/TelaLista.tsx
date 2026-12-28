@@ -1,5 +1,9 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { useState, type FormEvent } from 'react'
+import { Avatar } from '../componentes/Avatar'
+import { BotaoApagar } from '../componentes/BotaoApagar'
+import { Icone } from '../componentes/Icone'
+import { Painel } from '../componentes/Painel'
 import { gravar } from '../lib/gravar'
 import type { Item, Participante } from '../lib/tipos'
 
@@ -22,6 +26,8 @@ export function TelaLista({ cliente, listaId, participantes, itens, recarregar, 
 
   const comprados = itens.filter((i) => i.comprado)
   const ordenados = [...itens.filter((i) => !i.comprado), ...comprados]
+  const editando = itens.find((i) => i.id === editandoId)
+  const progresso = itens.length > 0 ? (comprados.length / itens.length) * 100 : 0
 
   async function adicionar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault()
@@ -56,96 +62,115 @@ export function TelaLista({ cliente, listaId, participantes, itens, recarregar, 
 
   return (
     <>
-      <form className="formulario" onSubmit={adicionar} noValidate>
-        <div className="linha">
+      <section className="destaque">
+        <p className="numero">
+          <strong>{comprados.length}</strong> de {itens.length} comprados
+        </p>
+        <div className="taca" aria-hidden="true">
+          <div style={{ width: `${progresso}%` }} />
+        </div>
+      </section>
+
+      <form className="adicionar" onSubmit={adicionar} noValidate>
+        <div>
           <input
             name="nome"
             aria-label="Item"
-            placeholder="Item"
+            placeholder="O que falta?"
             value={nome}
             onChange={(e) => setNome(e.target.value)}
             maxLength={100}
             autoComplete="off"
           />
           <input
-            className="campo-curto"
+            name="quantidade"
             aria-label="Quantidade"
             placeholder="Ex.: 2 kg"
             value={quantidade}
             onChange={(e) => setQuantidade(e.target.value)}
             maxLength={40}
             autoComplete="off"
+            enterKeyHint="done"
           />
+          <button disabled={salvando} aria-label="Adicionar item">
+            <Icone nome="mais" />
+          </button>
         </div>
         <p className="erro" role="alert">
           {erro}
         </p>
-        <button className="botao" disabled={salvando}>
-          Adicionar item
-        </button>
       </form>
 
-      {itens.length === 0 ? (
-        <p className="ajuda">A lista está vazia. Adicione o primeiro item acima.</p>
-      ) : (
-        <h2>
-          {comprados.length} de {itens.length} comprados
-        </h2>
+      {itens.length === 0 && (
+        <div className="vazio">
+          <h2>A lista está vazia</h2>
+          <p>Escreva acima o primeiro item da festa.</p>
+        </div>
       )}
 
       {erroDaLista && (
-        <p className="erro flutuante" role="alert">
+        <p className="erro-flutuante" role="alert">
           {erroDaLista} <button onClick={() => setErroDaLista('')}>Fechar</button>
         </p>
       )}
 
-      <ul className="linhas">
+      <ul className="itens">
         {ordenados.map((item) => (
-          <li key={item.id}>
-            {item.id === editandoId ? (
-              <EditarItem
-                cliente={cliente}
-                item={item}
-                aoTerminar={() => {
-                  setEditandoId(null)
-                  void recarregar()
-                }}
-                aoCancelar={() => setEditandoId(null)}
+          <li key={item.id} className={item.comprado ? 'item comprado' : 'item'}>
+            <label className="marcar">
+              <input
+                type="checkbox"
+                checked={item.comprado}
+                onChange={(e) => void mudar(item.id, { comprado: e.target.checked })}
               />
-            ) : (
-              <div className={item.comprado ? 'item comprado' : 'item'}>
-                <label className="marcar">
-                  <input
-                    type="checkbox"
-                    checked={item.comprado}
-                    onChange={(e) => void mudar(item.id, { comprado: e.target.checked })}
-                  />
-                  <span>
-                    <strong>{item.nome}</strong>
-                    {item.quantidade && <small>{item.quantidade}</small>}
-                  </span>
-                </label>
-                <button className="link" onClick={() => setEditandoId(item.id)} aria-label={`Editar ${item.nome}`}>
-                  Editar
-                </button>
-                <select
-                  className={item.responsavel_id ? 'quem-leva definido' : 'quem-leva'}
-                  aria-label={`Quem leva ${item.nome}`}
-                  value={item.responsavel_id ?? ''}
-                  onChange={(e) => void mudar(item.id, { responsavel_id: e.target.value || null })}
-                >
-                  <option value="">Quem leva?</option>
-                  {participantes.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.nome}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
+              <span className="marca">
+                <Icone nome="certo" />
+              </span>
+              <span className="texto">
+                <strong>{item.nome}</strong>
+                {item.quantidade && <small>{item.quantidade}</small>}
+              </span>
+            </label>
+            <span className="quem-leva">
+              {item.responsavel_id ? (
+                <Avatar id={item.responsavel_id} participantes={participantes} />
+              ) : (
+                <span className="avatar sem-dono">
+                  <Icone nome="pessoa" />
+                </span>
+              )}
+              <select
+                aria-label={`Quem leva ${item.nome}`}
+                value={item.responsavel_id ?? ''}
+                onChange={(e) => void mudar(item.id, { responsavel_id: e.target.value || null })}
+              >
+                <option value="">Quem leva?</option>
+                {participantes.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.nome}
+                  </option>
+                ))}
+              </select>
+            </span>
+            <button className="botao-icone" onClick={() => setEditandoId(item.id)} aria-label={`Editar ${item.nome}`}>
+              <Icone nome="editar" />
+            </button>
           </li>
         ))}
       </ul>
+
+      {editando && (
+        <EditarItem
+          key={editando.id}
+          cliente={cliente}
+          item={editando}
+          aoTerminar={() => {
+            setEditandoId(null)
+            void recarregar()
+          }}
+          aoCancelar={() => setEditandoId(null)}
+        />
+      )}
     </>
   )
 }
@@ -193,47 +218,38 @@ function EditarItem({ cliente, item, aoTerminar, aoCancelar }: EditarProps) {
     else void executar(cliente.from('itens').update(campos).eq('id', item.id).select('id'))
   }
 
-  function apagar() {
-    if (confirm(`Apagar "${original.nome}" da lista?`)) {
-      void executar(cliente.from('itens').delete().eq('id', item.id).select('id'))
-    }
-  }
-
   return (
-    <form className="formulario editando" onSubmit={salvar} noValidate>
-      <div className="linha">
-        <input
-          aria-label="Item"
-          value={nome}
-          onChange={(e) => setNome(e.target.value)}
-          maxLength={100}
-          autoComplete="off"
-          autoFocus
-        />
-        <input
-          className="campo-curto"
-          aria-label="Quantidade"
-          placeholder="Ex.: 2 kg"
-          value={quantidade}
-          onChange={(e) => setQuantidade(e.target.value)}
-          maxLength={40}
-          autoComplete="off"
-        />
-      </div>
-      <p className="erro" role="alert">
-        {erro}
-      </p>
-      <div className="acoes">
+    <Painel titulo="Editar item" aoFechar={aoCancelar}>
+      <form className="formulario" onSubmit={salvar} noValidate>
+        <label>
+          Item
+          <input value={nome} onChange={(e) => setNome(e.target.value)} maxLength={100} autoComplete="off" />
+        </label>
+        <label>
+          Quantidade
+          <input
+            placeholder="Ex.: 2 kg"
+            value={quantidade}
+            onChange={(e) => setQuantidade(e.target.value)}
+            maxLength={40}
+            autoComplete="off"
+          />
+        </label>
+        <p className="erro" role="alert">
+          {erro}
+        </p>
         <button className="botao" disabled={salvando}>
           Salvar
         </button>
-        <button type="button" className="link" onClick={aoCancelar}>
+        <button type="button" className="botao-texto" onClick={aoCancelar}>
           Cancelar
         </button>
-        <button type="button" className="link perigo" disabled={salvando} onClick={apagar}>
-          Apagar
-        </button>
-      </div>
-    </form>
+        <BotaoApagar
+          pergunta={`Apagar "${original.nome}" da lista?`}
+          desativado={salvando}
+          aoApagar={() => void executar(cliente.from('itens').delete().eq('id', item.id).select('id'))}
+        />
+      </form>
+    </Painel>
   )
 }

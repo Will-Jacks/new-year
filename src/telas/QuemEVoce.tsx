@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { useState, type FormEvent } from 'react'
+import { Avatar } from '../componentes/Avatar'
 import type { Lista, Participante } from '../lib/tipos'
 
 const NOME_REPETIDO = '23505' // unique_violation no Postgres
@@ -49,57 +50,52 @@ export function QuemEVoce({ cliente, lista, participantes, euId, aoEscolher, rec
   }
 
   return (
-    <>
-      <header className="topo">
+    <main className="entrada">
+      <header>
         <p>{lista.nome}</p>
         <h1>Quem é você?</h1>
       </header>
-      <main className="conteudo">
-        {participantes.length > 0 && (
-          <ul className="etiquetas">
-            {participantes.map((p) => (
-              <li key={p.id}>
-                <button
-                  className="etiqueta"
-                  aria-current={p.id === euId || undefined}
-                  onClick={() => aoEscolher(p)}
-                >
-                  <span>{p.nome}</span>
-                  {p.id === euId && <small>É você agora</small>}
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
+      {participantes.length > 0 && (
+        <ul className="nomes">
+          {participantes.map((p) => (
+            <li key={p.id}>
+              <button aria-current={p.id === euId || undefined} onClick={() => aoEscolher(p)}>
+                <Avatar id={p.id} participantes={participantes} />
+                <span>{p.nome}</span>
+                {p.id === euId && <small>Você</small>}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
 
-        <form className="novo-nome" onSubmit={adicionar} noValidate>
-          <label htmlFor="nome">
-            {participantes.length > 0 ? 'Não achou seu nome?' : 'Ninguém entrou ainda. Comece por você.'}
-          </label>
-          <div className="linha">
-            <input
-              id="nome"
-              value={nome}
-              onChange={(e) => setNome(e.target.value)}
-              placeholder="Seu nome"
-              maxLength={40}
-              autoComplete="given-name"
-              autoCapitalize="words"
-              aria-describedby="nome-ajuda"
-              aria-invalid={erro ? true : undefined}
-            />
-            <button className="botao" disabled={salvando}>
-              {salvando ? 'Entrando…' : 'Entrar'}
-            </button>
-          </div>
-          <p className="erro" role="alert">
-            {erro}
-          </p>
-          <p id="nome-ajuda" className="ajuda">
-            Cada nome cadastrado entra na divisão dos custos. Cadastre-se só uma vez.
-          </p>
-        </form>
-      </main>
-    </>
+      <form className="novo-nome" onSubmit={adicionar} noValidate>
+        <label htmlFor="nome">
+          {participantes.length > 0 ? 'Não achou seu nome?' : 'Ninguém entrou ainda. Comece por você.'}
+        </label>
+        <div className="entrada-linha">
+          <input
+            id="nome"
+            value={nome}
+            onChange={(e) => setNome(e.target.value)}
+            placeholder="Seu nome"
+            maxLength={40}
+            autoComplete="given-name"
+            autoCapitalize="words"
+            aria-describedby="nome-ajuda"
+            aria-invalid={erro ? true : undefined}
+          />
+          <button className="botao dourado" disabled={salvando}>
+            {salvando ? 'Entrando…' : 'Entrar'}
+          </button>
+        </div>
+        <p className="erro" role="alert">
+          {erro}
+        </p>
+        <p id="nome-ajuda" className="ajuda">
+          Cada nome cadastrado entra na divisão dos custos. Cadastre-se só uma vez.
+        </p>
+      </form>
+    </main>
   )
 }

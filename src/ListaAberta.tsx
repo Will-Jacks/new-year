@@ -1,5 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { Avatar } from './componentes/Avatar'
+import { Icone } from './componentes/Icone'
 import { lerIdentidade, salvarIdentidade } from './lib/identidade'
 import { criarCliente } from './lib/supabase'
 import type { Item, Lista, Pagamento, Participante } from './lib/tipos'
@@ -16,7 +18,11 @@ type Dados = {
   pagamentos: Pagamento[]
 }
 
-const ABAS = ['Lista', 'Pagamentos', 'Acerto'] as const
+const ABAS = [
+  { nome: 'Lista', icone: 'lista' },
+  { nome: 'Pagamentos', icone: 'pagamentos' },
+  { nome: 'Acerto', icone: 'acerto' },
+] as const
 
 async function buscarDados(cliente: SupabaseClient, listaId: string): Promise<Dados> {
   const [lista, participantes, itens, pagamentos] = await Promise.all([
@@ -49,7 +55,7 @@ export function ListaAberta({ listaId }: { listaId: string }) {
   const [falhou, setFalhou] = useState(false)
   const [euId, setEuId] = useState(() => lerIdentidade(listaId))
   const [trocando, setTrocando] = useState(false)
-  const [aba, setAba] = useState<(typeof ABAS)[number]>('Lista')
+  const [aba, setAba] = useState<(typeof ABAS)[number]['nome']>('Lista')
   const ultimaBusca = useRef(0)
 
   const recarregar = useCallback(async () => {
@@ -150,10 +156,11 @@ export function ListaAberta({ listaId }: { listaId: string }) {
 
   return (
     <>
-      <header className="topo topo-compacto">
+      <header className="topo">
         <h1>{lista.nome}</h1>
-        <button className="trocar" onClick={() => setTrocando(true)}>
-          <span>{eu.nome}</span> <u>Trocar</u>
+        <button className="trocar" onClick={() => setTrocando(true)} aria-label={`Você é ${eu.nome}. Trocar`}>
+          <span>{eu.nome}</span>
+          <Avatar id={eu.id} participantes={participantes} />
         </button>
       </header>
       {falhou && (
@@ -161,7 +168,7 @@ export function ListaAberta({ listaId }: { listaId: string }) {
           Sem conexão. A lista pode estar desatualizada.
         </p>
       )}
-      <main className="conteudo com-abas">
+      <main className="com-abas">
         {aba === 'Lista' && <TelaLista {...comuns} itens={itens} mudarNaTela={mudarItemNaTela} />}
         {aba === 'Pagamentos' && <TelaPagamentos {...comuns} pagamentos={pagamentos} euId={eu.id} />}
         {aba === 'Acerto' && (
@@ -169,7 +176,7 @@ export function ListaAberta({ listaId }: { listaId: string }) {
         )}
       </main>
       <nav className="abas">
-        {ABAS.map((nome) => (
+        {ABAS.map(({ nome, icone }) => (
           <button
             key={nome}
             aria-current={nome === aba ? 'page' : undefined}
@@ -178,6 +185,7 @@ export function ListaAberta({ listaId }: { listaId: string }) {
               window.scrollTo(0, 0)
             }}
           >
+            <Icone nome={icone} />
             {nome}
           </button>
         ))}

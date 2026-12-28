@@ -1,5 +1,9 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { useId, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
+import { Avatar } from '../componentes/Avatar'
+import { BotaoApagar } from '../componentes/BotaoApagar'
+import { Icone } from '../componentes/Icone'
+import { Painel } from '../componentes/Painel'
 import { formatarReais, formatarValor, lerCentavos } from '../lib/dinheiro'
 import { gravar } from '../lib/gravar'
 import type { Pagamento, Participante } from '../lib/tipos'
@@ -14,67 +18,66 @@ type Props = {
 }
 
 export function TelaPagamentos({ cliente, listaId, participantes, pagamentos, euId, recarregar }: Props) {
-  const [editandoId, setEditandoId] = useState<string | null>(null)
-  const [novos, setNovos] = useState(0) // muda a key para limpar o formulário depois de registrar
+  // 'novo', o id do pagamento em edição, ou null com o painel fechado.
+  const [aberto, setAberto] = useState<string | null>(null)
 
   const total = pagamentos.reduce((soma, p) => soma + p.valor_centavos, 0)
   const nomeDe = (id: string) => participantes.find((p) => p.id === id)?.nome ?? ''
+  const editando = pagamentos.find((p) => p.id === aberto)
 
   return (
     <>
-      <FormularioPagamento
-        key={novos}
-        cliente={cliente}
-        listaId={listaId}
-        participantes={participantes}
-        inicial={{ participante_id: euId, descricao: '', valor_centavos: 0 }}
-        aoTerminar={() => {
-          setNovos(novos + 1)
-          void recarregar()
-        }}
-      />
+      <section className="destaque">
+        <p>Total gasto</p>
+        <p className="valor">{formatarReais(total)}</p>
+        <button className="botao dourado" onClick={() => setAberto('novo')}>
+          <Icone nome="mais" />
+          Registrar pagamento
+        </button>
+      </section>
 
-      {pagamentos.length === 0 ? (
-        <p className="ajuda">Nenhum pagamento ainda. Quem passar o cartão registra aqui o total da compra.</p>
-      ) : (
-        <h2>Total: {formatarReais(total)}</h2>
+      {pagamentos.length === 0 && (
+        <div className="vazio">
+          <h2>Nenhum pagamento ainda</h2>
+          <p>Quem passar o cartão registra aqui o total da compra.</p>
+        </div>
       )}
 
-      <ul className="linhas">
+      <ul className="itens">
         {pagamentos.map((p) => (
-          <li key={p.id}>
-            {p.id === editandoId ? (
-              <FormularioPagamento
-                cliente={cliente}
-                listaId={listaId}
-                participantes={participantes}
-                inicial={p}
-                editarId={p.id}
-                aoTerminar={() => {
-                  setEditandoId(null)
-                  void recarregar()
-                }}
-                aoCancelar={() => setEditandoId(null)}
-              />
-            ) : (
-              <div className="pagamento">
-                <div>
-                  <strong>{formatarReais(p.valor_centavos)}</strong>
-                  <p>{p.descricao || 'Compra'}</p>
-                  <small>{nomeDe(p.participante_id)} pagou</small>
-                </div>
-                <button
-                  className="link"
-                  onClick={() => setEditandoId(p.id)}
-                  aria-label={`Editar ${p.descricao || 'compra'}`}
-                >
-                  Editar
-                </button>
-              </div>
-            )}
+          <li key={p.id} className="item pagamento">
+            <Avatar id={p.participante_id} participantes={participantes} />
+            <span className="texto">
+              <strong>{p.descricao || 'Compra'}</strong>
+              <small>{nomeDe(p.participante_id)} pagou</small>
+            </span>
+            <strong className="quantia">{formatarReais(p.valor_centavos)}</strong>
+            <button
+              className="botao-icone"
+              onClick={() => setAberto(p.id)}
+              aria-label={`Editar ${p.descricao || 'compra'}`}
+            >
+              <Icone nome="editar" />
+            </button>
           </li>
         ))}
       </ul>
+
+      {(aberto === 'novo' || editando) && (
+        <FormularioPagamento
+          key={aberto}
+          cliente={cliente}
+          listaId={listaId}
+          participantes={participantes}
+          inicial={editando ?? { participante_id: euId, descricao: '', valor_centavos: 0 }}
+          editarId={editando?.id}
+          aoTerminar={() => {
+            setAberto(null)
+            void recarregar()
+          }}
+          aoCancelar={() => setAberto(null)}
+        />
+      )}
     </>
   )
 }
@@ -86,7 +89,7 @@ type FormularioProps = {
   inicial: Omit<Pagamento, 'id'>
   editarId?: string
   aoTerminar: () => void
-  aoCancelar?: () => void
+  aoCancelar: () => void
 }
 
 function FormularioPagamento({
@@ -104,7 +107,6 @@ function FormularioPagamento({
   const [valor, setValor] = useState(inicial.valor_centavos ? formatarValor(inicial.valor_centavos) : '')
   const [erro, setErro] = useState('')
   const [salvando, setSalvando] = useState(false)
-  const id = useId()
 
   async function executar(consulta: Parameters<typeof gravar>[0]) {
     setSalvando(true)
@@ -132,71 +134,63 @@ function FormularioPagamento({
     if (novo.participante_id !== original.participante_id) campos.participante_id = novo.participante_id
     if (novo.descricao !== original.descricao) campos.descricao = novo.descricao
     if (novo.valor_centavos !== original.valor_centavos) campos.valor_centavos = novo.valor_centavos
-    if (Object.keys(campos).length === 0) aoCancelar?.()
+    if (Object.keys(campos).length === 0) aoCancelar()
     else void executar(tabela.update(campos).eq('id', editarId).select('id'))
   }
 
-  function apagar() {
-    const nome = original.descricao || 'compra'
-    if (confirm(`Apagar o pagamento "${nome}" de ${formatarReais(original.valor_centavos)}?`)) {
-      void executar(cliente.from('pagamentos').delete().eq('id', editarId!).select('id'))
-    }
-  }
-
   return (
-    <form className={editarId ? 'formulario editando' : 'formulario'} onSubmit={salvar} noValidate>
-      <div className="linha">
-        <div className="campo">
-          <label htmlFor={`${id}-quem`}>Quem pagou</label>
-          <select id={`${id}-quem`} value={quem} onChange={(e) => setQuem(e.target.value)}>
+    <Painel titulo={editarId ? 'Editar pagamento' : 'Registrar pagamento'} aoFechar={aoCancelar}>
+      <form className="formulario" onSubmit={salvar} noValidate>
+        <label>
+          Total da compra
+          <span className="campo-valor">
+            R$
+            <input
+              inputMode="decimal"
+              placeholder="0,00"
+              value={valor}
+              onChange={(e) => setValor(e.target.value)}
+              autoComplete="off"
+            />
+          </span>
+        </label>
+        <label>
+          Quem pagou
+          <select value={quem} onChange={(e) => setQuem(e.target.value)}>
             {participantes.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.nome}
               </option>
             ))}
           </select>
-        </div>
-        <div className="campo">
-          <label htmlFor={`${id}-valor`}>Total da compra (R$)</label>
+        </label>
+        <label>
+          Descrição
           <input
-            id={`${id}-valor`}
-            inputMode="decimal"
-            placeholder="0,00"
-            value={valor}
-            onChange={(e) => setValor(e.target.value)}
+            placeholder="Ex.: Carnes no Atacadão"
+            value={descricao}
+            onChange={(e) => setDescricao(e.target.value)}
+            maxLength={100}
             autoComplete="off"
           />
-        </div>
-      </div>
-      <div className="campo">
-        <label htmlFor={`${id}-descricao`}>Descrição</label>
-        <input
-          id={`${id}-descricao`}
-          placeholder="Ex.: Carnes no Atacadão"
-          value={descricao}
-          onChange={(e) => setDescricao(e.target.value)}
-          maxLength={100}
-          autoComplete="off"
-        />
-      </div>
-      <p className="erro" role="alert">
-        {erro}
-      </p>
-      <div className="acoes">
+        </label>
+        <p className="erro" role="alert">
+          {erro}
+        </p>
         <button className="botao" disabled={salvando}>
-          {editarId ? 'Salvar' : 'Registrar pagamento'}
+          {editarId ? 'Salvar' : 'Registrar'}
+        </button>
+        <button type="button" className="botao-texto" onClick={aoCancelar}>
+          Cancelar
         </button>
         {editarId && (
-          <>
-            <button type="button" className="link" onClick={aoCancelar}>
-              Cancelar
-            </button>
-            <button type="button" className="link perigo" disabled={salvando} onClick={apagar}>
-              Apagar
-            </button>
-          </>
+          <BotaoApagar
+            pergunta={`Apagar "${original.descricao || 'Compra'}", de ${formatarReais(original.valor_centavos)}?`}
+            desativado={salvando}
+            aoApagar={() => void executar(cliente.from('pagamentos').delete().eq('id', editarId).select('id'))}
+          />
         )}
-      </div>
-    </form>
+      </form>
+    </Painel>
   )
 }
