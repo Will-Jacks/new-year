@@ -22,14 +22,19 @@
 
 body,
 h1,
+h2,
 p,
-ul {
+ul,
+dl,
+dd {
   margin: 0;
   padding: 0;
 }
 
 button,
-input {
+input,
+select,
+textarea {
   font: inherit;
   color: inherit;
 }
@@ -146,7 +151,7 @@ button {
   font-size: 0.85rem;
 }
 
-.etiqueta:active {
+button.etiqueta:active {
   border-bottom-width: 2px;
   transform: translateY(3px);
 }
@@ -164,9 +169,20 @@ button {
   gap: 8px;
 }
 
-.linha input {
+.linha > * {
   flex: 1;
   min-width: 0;
+}
+
+.linha > .botao {
+  flex: none;
+}
+
+.linha input,
+.campo input,
+.campo select,
+.campo textarea {
+  width: 100%;
   min-height: 52px;
   padding: 0 14px;
   border: 2px solid var(--azul-escuro);
@@ -174,7 +190,7 @@ button {
   background: var(--papel);
 }
 
-.linha input::placeholder {
+input::placeholder {
   color: var(--cinza);
 }
 
@@ -210,6 +226,274 @@ button {
   margin-top: 10px;
   color: var(--cinza);
   font-size: 0.95rem;
+}
+
+h2 {
+  margin-bottom: 8px;
+  font-size: 1.35rem;
+  font-weight: 800;
+  font-stretch: 108%;
+  line-height: 1.2;
+}
+
+.formulario {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 32px;
+}
+
+.formulario .erro {
+  margin: 0;
+}
+
+.formulario .erro:empty {
+  display: none;
+}
+
+.formulario > .botao {
+  justify-self: start;
+}
+
+.linha > .campo-curto {
+  flex: 0 0 34%;
+}
+
+.campo label {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.campo textarea {
+  padding: 12px 14px;
+}
+
+.acoes {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.link {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--azul);
+  text-decoration: underline;
+}
+
+.link.perigo {
+  margin-left: auto;
+  color: var(--vermelho);
+}
+
+/* Itens, pagamentos e saldos */
+
+.linhas {
+  list-style: none;
+}
+
+.linhas > li {
+  padding: 10px 0;
+  border-top: 1px solid #d5d8e8;
+}
+
+.linhas small {
+  color: var(--cinza);
+  font-size: 0.95rem;
+}
+
+.editando {
+  margin: 6px 0;
+}
+
+.item {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 12px;
+}
+
+.marcar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.marcar input {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  accent-color: var(--azul);
+}
+
+.marcar span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.marcar strong {
+  margin-right: 8px;
+}
+
+.quem-leva {
+  justify-self: start;
+  max-width: 100%;
+  min-height: 40px;
+  margin-left: 38px;
+  border: 0;
+  background: none;
+  color: var(--cinza);
+}
+
+.quem-leva.definido {
+  color: var(--azul);
+  font-weight: 600;
+}
+
+.comprado .marcar span {
+  color: var(--cinza);
+  text-decoration: line-through;
+}
+
+.pagamento {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.pagamento > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pagamento strong {
+  font-size: 1.2rem;
+}
+
+.saldo {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 12px;
+  overflow-wrap: anywhere;
+}
+
+.saldo > :nth-child(even) {
+  text-align: right;
+}
+
+.saldo .deve {
+  color: var(--vermelho);
+}
+
+/* Acerto */
+
+.totais {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 28px;
+}
+
+.totais div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  column-gap: 12px;
+}
+
+.totais dd {
+  font-weight: 700;
+}
+
+.transferencias {
+  margin-bottom: 16px;
+}
+
+.transferencias p {
+  min-width: 0;
+  font-size: 1.15rem;
+  overflow-wrap: anywhere;
+}
+
+.transferencias strong {
+  font-size: 1.45rem;
+  font-weight: 850;
+  font-stretch: 88%;
+}
+
+.botao ~ h2 {
+  margin-top: 36px;
+}
+
+.copia-manual {
+  margin-top: 16px;
+}
+
+/* Abas */
+
+.com-abas {
+  padding-bottom: calc(96px + env(safe-area-inset-bottom));
+}
+
+.abas {
+  position: fixed;
+  inset: auto 0 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--azul);
+}
+
+.abas button {
+  min-height: 60px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--papel);
+}
+
+.abas button[aria-current] {
+  background: var(--amarelo);
+  color: var(--azul-escuro);
+  font-weight: 800;
+}
+
+.abas :focus-visible {
+  outline-color: var(--vermelho);
+  outline-offset: -5px;
+}
+
+.sem-conexao {
+  padding: 10px var(--margem);
+  background: var(--amarelo);
+  text-align: center;
+}
+
+.erro.flutuante {
+  position: fixed;
+  inset: auto 12px calc(72px + env(safe-area-inset-bottom));
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 16px;
+  border-radius: 3px;
+  background: var(--vermelho);
+  color: var(--papel);
+}
+
+.flutuante button {
+  min-height: 44px;
+  border: 0;
+  background: none;
+  text-decoration: underline;
 }
 
 /* Tela só com um recado */

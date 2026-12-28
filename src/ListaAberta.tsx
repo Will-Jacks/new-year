@@ -1,21 +1,46 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { lerIdentidade, salvarIdentidade } from './lib/identidade'
 import { criarCliente } from './lib/supabase'
-import type { Lista, Participante } from './lib/tipos'
+import type { Item, Lista, Pagamento, Participante } from './lib/tipos'
 import { Aviso } from './telas/Aviso'
 import { QuemEVoce } from './telas/QuemEVoce'
+import { TelaAcerto } from './telas/TelaAcerto'
+import { TelaLista } from './telas/TelaLista'
+import { TelaPagamentos } from './telas/TelaPagamentos'
 
-type Dados = { cliente: SupabaseClient; lista: Lista | null; participantes: Participante[] }
+type Dados = {
+  lista: Lista | null
+  participantes: Participante[]
+  itens: Item[]
+  pagamentos: Pagamento[]
+}
+
+const ABAS = ['Lista', 'Pagamentos', 'Acerto'] as const
 
 async function buscarDados(cliente: SupabaseClient, listaId: string): Promise<Dados> {
-  const [lista, participantes] = await Promise.all([
+  const [lista, participantes, itens, pagamentos] = await Promise.all([
     cliente.from('listas').select('id, nome').eq('id', listaId).maybeSingle(),
     cliente.from('participantes').select('id, nome').order('criado_em').order('id'),
+    cliente
+      .from('itens')
+      .select('id, nome, quantidade, responsavel_id, comprado')
+      .order('criado_em', { ascending: false })
+      .order('id'),
+    cliente
+      .from('pagamentos')
+      .select('id, participante_id, descricao, valor_centavos')
+      .order('criado_em', { ascending: false })
+      .order('id'),
   ])
-  const erro = lista.error ?? participantes.error
+  const erro = lista.error ?? participantes.error ?? itens.error ?? pagamentos.error
   if (erro) throw erro
-  return { cliente, lista: lista.data, participantes: participantes.data ?? [] }
+  return {
+    lista: lista.data,
+    participantes: participantes.data ?? [],
+    itens: itens.data ?? [],
+    pagamentos: pagamentos.data ?? [],
+  }
 }
 
 export function ListaAberta({ listaId }: { listaId: string }) {
@@ -24,21 +49,49 @@ export function ListaAberta({ listaId }: { listaId: string }) {
   const [falhou, setFalhou] = useState(false)
   const [euId, setEuId] = useState(() => lerIdentidade(listaId))
   const [trocando, setTrocando] = useState(false)
+  const [aba, setAba] = useState<(typeof ABAS)[number]>('Lista')
+  const ultimaBusca = useRef(0)
 
   const recarregar = useCallback(async () => {
     if (typeof cliente === 'string') return
+    // Só a busca mais recente vale: respostas podem chegar fora de ordem.
+    const busca = ++ultimaBusca.current
     try {
-      setDados(await buscarDados(cliente, listaId))
+      const novos = await buscarDados(cliente, listaId)
+      if (busca !== ultimaBusca.current) return
+      setDados(novos)
       setFalhou(false)
     } catch (erro) {
+      if (busca !== ultimaBusca.current) return
       console.error(erro)
       setFalhou(true)
     }
   }, [cliente, listaId])
 
   useEffect(() => {
+    if (typeof cliente === 'string') return
     void recarregar()
-  }, [recarregar])
+
+    const canal = cliente
+      .channel(`lista:${listaId}`)
+      .on('broadcast', { event: 'mudou' }, () => void recarregar())
+      // Também dispara quando o canal reconecta.
+      .subscribe((status) => {
+        if (status === 'SUBSCRIBED') void recarregar()
+      })
+
+    // O celular derruba a conexão em segundo plano.
+    const aoVoltar = () => {
+      if (document.visibilityState === 'visible') void recarregar()
+    }
+    document.addEventListener('visibilitychange', aoVoltar)
+    window.addEventListener('online', aoVoltar)
+    return () => {
+      document.removeEventListener('visibilitychange', aoVoltar)
+      window.removeEventListener('online', aoVoltar)
+      void cliente.removeChannel(canal)
+    }
+  }, [cliente, listaId, recarregar])
 
   if (typeof cliente === 'string') return <Aviso>{cliente}</Aviso>
 
@@ -63,7 +116,7 @@ export function ListaAberta({ listaId }: { listaId: string }) {
     )
   }
 
-  const { lista, participantes } = dados
+  const { lista, participantes, itens, pagamentos } = dados
   if (!lista) return <Aviso>Link inválido. Peça o link no grupo.</Aviso>
 
   const eu = participantes.find((p) => p.id === euId)
@@ -72,6 +125,12 @@ export function ListaAberta({ listaId }: { listaId: string }) {
     salvarIdentidade(listaId, participante.id)
     setEuId(participante.id)
     setTrocando(false)
+  }
+
+  /** Mostra a mudança na hora, antes de o servidor responder. */
+  function mudarItemNaTela(id: string, campos: Partial<Item>) {
+    ultimaBusca.current++ // descarta buscas em andamento, que trariam o valor antigo
+    setDados((d) => d && { ...d, itens: d.itens.map((i) => (i.id === id ? { ...i, ...campos } : i)) })
   }
 
   if (!eu || trocando) {
@@ -87,6 +146,8 @@ export function ListaAberta({ listaId }: { listaId: string }) {
     )
   }
 
+  const comuns = { cliente, listaId, participantes, recarregar }
+
   return (
     <>
       <header className="topo topo-compacto">
@@ -95,9 +156,32 @@ export function ListaAberta({ listaId }: { listaId: string }) {
           <span>{eu.nome}</span> <u>Trocar</u>
         </button>
       </header>
-      <main className="conteudo">
-        <p>Tudo certo, {eu.nome}. Os itens da lista chegam na próxima etapa.</p>
+      {falhou && (
+        <p className="sem-conexao" role="status">
+          Sem conexão. A lista pode estar desatualizada.
+        </p>
+      )}
+      <main className="conteudo com-abas">
+        {aba === 'Lista' && <TelaLista {...comuns} itens={itens} mudarNaTela={mudarItemNaTela} />}
+        {aba === 'Pagamentos' && <TelaPagamentos {...comuns} pagamentos={pagamentos} euId={eu.id} />}
+        {aba === 'Acerto' && (
+          <TelaAcerto nomeDaLista={lista.nome} participantes={participantes} pagamentos={pagamentos} />
+        )}
       </main>
+      <nav className="abas">
+        {ABAS.map((nome) => (
+          <button
+            key={nome}
+            aria-current={nome === aba ? 'page' : undefined}
+            onClick={() => {
+              setAba(nome)
+              window.scrollTo(0, 0)
+            }}
+          >
+            {nome}
+          </button>
+        ))}
+      </nav>
     </>
   )
 }
