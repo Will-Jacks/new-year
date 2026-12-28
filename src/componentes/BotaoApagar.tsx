@@ -1,7 +1,15 @@
 import { useState } from 'react'
 
 /** Pede confirmação no próprio botão antes de apagar. */
-export function BotaoApagar({ pergunta, desativado, aoApagar }: { pergunta: string; desativado: boolean; aoApagar: () => void }) {
+export function BotaoApagar({
+  pergunta,
+  desativado,
+  aoApagar,
+}: {
+  pergunta: string
+  desativado: boolean
+  aoApagar: () => void
+}) {
   const [confirmando, setConfirmando] = useState(false)
 
   if (!confirmando) {

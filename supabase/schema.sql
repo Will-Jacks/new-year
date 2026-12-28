@@ -22,6 +22,7 @@ create table public.itens (
   quantidade text not null default '',
   responsavel_id uuid references public.participantes (id) on delete set null,
   comprado boolean not null default false,
+  refeicao text check (refeicao in ('ceia', 'cafe', 'almoco', 'jantar')),
   criado_em timestamptz not null default now()
 );
 

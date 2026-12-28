@@ -2,9 +2,11 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { useState, type FormEvent } from 'react'
 import { Avatar } from '../componentes/Avatar'
 import { BotaoApagar } from '../componentes/BotaoApagar'
+import { EscolherRefeicao } from '../componentes/EscolherRefeicao'
 import { Icone } from '../componentes/Icone'
 import { Painel } from '../componentes/Painel'
 import { gravar } from '../lib/gravar'
+import { REFEICOES, type Refeicao } from '../lib/refeicoes'
 import type { Item, Participante } from '../lib/tipos'
 
 type Props = {
@@ -20,12 +22,16 @@ export function TelaLista({ cliente, listaId, participantes, itens, recarregar, 
   const [nome, setNome] = useState('')
   const [quantidade, setQuantidade] = useState('')
   const [erro, setErro] = useState('')
+  const [refeicao, setRefeicao] = useState<Refeicao | null>(null)
   const [erroDaLista, setErroDaLista] = useState('')
   const [salvando, setSalvando] = useState(false)
   const [editandoId, setEditandoId] = useState<string | null>(null)
 
   const comprados = itens.filter((i) => i.comprado)
   const ordenados = [...itens.filter((i) => !i.comprado), ...comprados]
+  const secoes = [...REFEICOES, { id: null, nome: 'Outros', icone: 'outros' } as const]
+    .map((secao) => ({ ...secao, itens: ordenados.filter((i) => i.refeicao === secao.id) }))
+    .filter((secao) => secao.itens.length > 0)
   const editando = itens.find((i) => i.id === editandoId)
   const progresso = itens.length > 0 ? (comprados.length / itens.length) * 100 : 0
 
@@ -40,7 +46,7 @@ export function TelaLista({ cliente, listaId, participantes, itens, recarregar, 
     const falha = await gravar(
       cliente
         .from('itens')
-        .insert({ lista_id: listaId, nome: nome.trim(), quantidade: quantidade.trim() })
+        .insert({ lista_id: listaId, nome: nome.trim(), quantidade: quantidade.trim(), refeicao })
         .select('id'),
     )
     setSalvando(false)
@@ -72,7 +78,7 @@ export function TelaLista({ cliente, listaId, participantes, itens, recarregar, 
       </section>
 
       <form className="adicionar" onSubmit={adicionar} noValidate>
-        <div>
+        <div className="campo-adicionar">
           <input
             name="nome"
             aria-label="Item"
@@ -96,6 +102,7 @@ export function TelaLista({ cliente, listaId, participantes, itens, recarregar, 
             <Icone nome="mais" />
           </button>
         </div>
+        {nome.trim() && <EscolherRefeicao valor={refeicao} aoMudar={setRefeicao} />}
         <p className="erro" role="alert">
           {erro}
         </p>
@@ -114,50 +121,65 @@ export function TelaLista({ cliente, listaId, participantes, itens, recarregar, 
         </p>
       )}
 
-      <ul className="itens">
-        {ordenados.map((item) => (
-          <li key={item.id} className={item.comprado ? 'item comprado' : 'item'}>
-            <label className="marcar">
-              <input
-                type="checkbox"
-                checked={item.comprado}
-                onChange={(e) => void mudar(item.id, { comprado: e.target.checked })}
-              />
-              <span className="marca">
-                <Icone nome="certo" />
-              </span>
-              <span className="texto">
-                <strong>{item.nome}</strong>
-                {item.quantidade && <small>{item.quantidade}</small>}
-              </span>
-            </label>
-            <span className="quem-leva">
-              {item.responsavel_id ? (
-                <Avatar id={item.responsavel_id} participantes={participantes} />
-              ) : (
-                <span className="avatar sem-dono">
-                  <Icone nome="pessoa" />
-                </span>
-              )}
-              <select
-                aria-label={`Quem leva ${item.nome}`}
-                value={item.responsavel_id ?? ''}
-                onChange={(e) => void mudar(item.id, { responsavel_id: e.target.value || null })}
-              >
-                <option value="">Quem leva?</option>
-                {participantes.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.nome}
-                  </option>
-                ))}
-              </select>
+      {secoes.map(({ id, nome: titulo, icone, itens: daSecao }) => (
+        <section key={id} className="secao" aria-label={titulo}>
+          <header>
+            <Icone nome={icone} />
+            <h2>{titulo}</h2>
+            <span>
+              {daSecao.filter((i) => i.comprado).length} de {daSecao.length}
             </span>
-            <button className="botao-icone" onClick={() => setEditandoId(item.id)} aria-label={`Editar ${item.nome}`}>
-              <Icone nome="editar" />
-            </button>
-          </li>
-        ))}
-      </ul>
+          </header>
+          <ul className="itens">
+            {daSecao.map((item) => (
+              <li key={item.id} className={item.comprado ? 'item comprado' : 'item'}>
+                <label className="marcar">
+                  <input
+                    type="checkbox"
+                    checked={item.comprado}
+                    onChange={(e) => void mudar(item.id, { comprado: e.target.checked })}
+                  />
+                  <span className="marca">
+                    <Icone nome="certo" />
+                  </span>
+                  <span className="texto">
+                    <strong>{item.nome}</strong>
+                    {item.quantidade && <small>{item.quantidade}</small>}
+                  </span>
+                </label>
+                <span className="quem-leva">
+                  {item.responsavel_id ? (
+                    <Avatar id={item.responsavel_id} participantes={participantes} />
+                  ) : (
+                    <span className="avatar sem-dono">
+                      <Icone nome="pessoa" />
+                    </span>
+                  )}
+                  <select
+                    aria-label={`Quem leva ${item.nome}`}
+                    value={item.responsavel_id ?? ''}
+                    onChange={(e) => void mudar(item.id, { responsavel_id: e.target.value || null })}
+                  >
+                    <option value="">Quem leva?</option>
+                    {participantes.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.nome}
+                      </option>
+                    ))}
+                  </select>
+                </span>
+                <button
+                  className="botao-icone"
+                  onClick={() => setEditandoId(item.id)}
+                  aria-label={`Editar ${item.nome}`}
+                >
+                  <Icone nome="editar" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
 
       {editando && (
         <EditarItem
@@ -193,6 +215,7 @@ function EditarItem({ cliente, item, aoTerminar, aoCancelar }: EditarProps) {
   const [original] = useState(item)
   const [nome, setNome] = useState(item.nome)
   const [quantidade, setQuantidade] = useState(item.quantidade)
+  const [refeicao, setRefeicao] = useState(item.refeicao)
   const [erro, setErro] = useState('')
   const [salvando, setSalvando] = useState(false)
 
@@ -214,6 +237,7 @@ function EditarItem({ cliente, item, aoTerminar, aoCancelar }: EditarProps) {
     const campos: Partial<Item> = {}
     if (nome.trim() !== original.nome) campos.nome = nome.trim()
     if (quantidade.trim() !== original.quantidade) campos.quantidade = quantidade.trim()
+    if (refeicao !== original.refeicao) campos.refeicao = refeicao
     if (Object.keys(campos).length === 0) aoCancelar()
     else void executar(cliente.from('itens').update(campos).eq('id', item.id).select('id'))
   }
@@ -235,6 +259,7 @@ function EditarItem({ cliente, item, aoTerminar, aoCancelar }: EditarProps) {
             autoComplete="off"
           />
         </label>
+        <EscolherRefeicao valor={refeicao} aoMudar={setRefeicao} />
         <p className="erro" role="alert">
           {erro}
         </p>

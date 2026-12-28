@@ -38,7 +38,8 @@ Pensado primeiro para celular (largura de 360 px), em português, com três abas
 - Campo no topo para adicionar item: nome e quantidade (texto livre, como "2 kg" ou "3 pacotes").
 - Cada item tem um checkbox de comprado, nome, quantidade e responsável (opcional).
 - Editar e apagar item. Apagar pede confirmação.
-- Comprados vão para o fim da lista, riscados.
+- Itens separados por refeição: Ceia, Café da manhã, Almoço, Jantar e, se não tiver refeição, Outros.
+- Comprados vão para o fim da sua refeição, riscados.
 - Contador, por exemplo: "7 de 15 comprados".
 
 ### Pagamentos
@@ -106,6 +107,7 @@ create table public.itens (
   quantidade text not null default '',
   responsavel_id uuid references public.participantes (id) on delete set null,
   comprado boolean not null default false,
+  refeicao text check (refeicao in ('ceia', 'cafe', 'almoco', 'jantar')),
   criado_em timestamptz not null default now()
 );
 
@@ -235,7 +237,7 @@ No deploy, cadastrar as mesmas duas variáveis na Vercel.
 
 ## Fora do escopo
 
-Login, criar listas pela interface, preço por item, divisão desigual, parcelas, pagamento por Pix, modo offline, notificações e categorias.
+Login, criar listas pela interface, preço por item, divisão desigual, parcelas, pagamento por Pix, modo offline, notificações e categorias além das refeições.
 
 ## Atenção
 
