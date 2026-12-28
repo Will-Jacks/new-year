@@ -7,7 +7,9 @@ export function criarCliente(listaId: string): SupabaseClient {
   if (!url || !chave) {
     throw new Error('Faltam VITE_SUPABASE_URL e VITE_SUPABASE_PUBLISHABLE_KEY. Veja o README.')
   }
-  return createClient(url, chave, {
+  // Aceita também o endereço do painel, que é fácil de copiar por engano.
+  const api = url.replace(/^https:\/\/supabase\.com\/dashboard\/project\/([a-z0-9]+).*$/, 'https://$1.supabase.co')
+  return createClient(api, chave, {
     global: { headers: { 'x-lista-id': listaId } },
     auth: { persistSession: false, autoRefreshToken: false },
   })
