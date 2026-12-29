@@ -63,7 +63,7 @@ Pensado primeiro para celular (largura de 360 px), em português, com quatro aba
 - Total gasto e quanto cabe a cada um (só o total, se alguma compra não for de todos).
 - Por pessoa: quanto pagou, sua parte e o saldo.
 - Transferências sugeridas, por exemplo: "Caio paga R$ 120,00 para Ana".
-- Chave Pix de quem tem uma em `participantes.pix`, com botão de copiar. É cadastrada direto no banco.
+- Chave Pix: cada pessoa pode ter uma, com botão de copiar. Dá para adicionar, editar e apagar.
 - Botão "Copiar resumo" com um texto pronto para o WhatsApp.
 
 ## Regras do acerto

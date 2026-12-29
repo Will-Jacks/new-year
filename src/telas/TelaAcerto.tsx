@@ -1,3 +1,4 @@
+import type { SupabaseClient } from '@supabase/supabase-js'
 import { useState } from 'react'
 import { Avatar } from '../componentes/Avatar'
 import { Icone } from '../componentes/Icone'
@@ -7,9 +8,16 @@ import { montarResumo, textoDaParte } from '../lib/resumo'
 import type { Pagamento, Participante } from '../lib/tipos'
 import { Pix } from './Pix'
 
-type Props = { nomeDaLista: string; participantes: Participante[]; pagamentos: Pagamento[] }
+type Props = {
+  cliente: SupabaseClient
+  nomeDaLista: string
+  participantes: Participante[]
+  pagamentos: Pagamento[]
+  euId: string
+  recarregar: () => Promise<void>
+}
 
-export function TelaAcerto({ nomeDaLista, participantes, pagamentos }: Props) {
+export function TelaAcerto({ cliente, nomeDaLista, participantes, pagamentos, euId, recarregar }: Props) {
   // Guarda o texto copiado: se os valores mudarem, o botão volta a "Copiar resumo".
   const [copiado, setCopiado] = useState('')
   const [copiaManual, setCopiaManual] = useState(false)
@@ -18,12 +26,17 @@ export function TelaAcerto({ nomeDaLista, participantes, pagamentos }: Props) {
   const resumo = montarResumo(nomeDaLista, acerto, participantes)
   const partes = textoDaParte(acerto)
 
+  const pix = <Pix cliente={cliente} participantes={participantes} euId={euId} recarregar={recarregar} />
+
   if (acerto.total === 0) {
     return (
-      <div className="vazio">
-        <h2>Ainda não há pagamentos</h2>
-        <p>Registre as compras na aba Pagamentos para ver quem paga quem.</p>
-      </div>
+      <>
+        <div className="vazio">
+          <h2>Ainda não há pagamentos</h2>
+          <p>Registre as compras na aba Pagamentos para ver quem paga quem.</p>
+        </div>
+        {pix}
+      </>
     )
   }
 
@@ -68,7 +81,7 @@ export function TelaAcerto({ nomeDaLista, participantes, pagamentos }: Props) {
         </div>
       )}
 
-      <Pix participantes={participantes} />
+      {pix}
 
       <section className="bloco">
         <h2>Quem paga quem</h2>

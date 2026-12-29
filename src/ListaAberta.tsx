@@ -204,9 +204,7 @@ export function ListaAberta({ listaId }: { listaId: string }) {
           </TelaLista>
         )}
         {aba === 'Pagamentos' && <TelaPagamentos {...comuns} pagamentos={pagamentos} euId={eu.id} />}
-        {aba === 'Acerto' && (
-          <TelaAcerto nomeDaLista={lista.nome} participantes={participantes} pagamentos={pagamentos} />
-        )}
+        {aba === 'Acerto' && <TelaAcerto {...comuns} nomeDaLista={lista.nome} pagamentos={pagamentos} euId={eu.id} />}
       </main>
       <nav className="abas">
         {ABAS.map(({ nome, icone }) => (

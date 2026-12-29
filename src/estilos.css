@@ -539,8 +539,38 @@ img.avatar {
   padding: 0 18px;
 }
 
-.chave {
-  font-size: 1.1rem;
+.titulo-pix {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+
+.bloco .titulo-pix h2 {
+  margin: 0;
+}
+
+.titulo-pix .botao-texto {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  color: var(--garrafa);
+}
+
+.titulo-pix .icone {
+  width: 18px;
+  height: 18px;
+}
+
+.linha-pix .botao-icone {
+  margin-left: -10px;
+}
+
+.ajuda-painel {
+  color: var(--cinza);
+  font-size: 0.95rem;
 }
 
 /* Itens e pagamentos */

@@ -1,5 +1,6 @@
 import type { Acerto } from './acerto'
 import { formatarReais } from './dinheiro'
+import { chaveParaCopiar } from './pix'
 import type { Participante } from './tipos'
 
 /** "R$ 33,33", ou "R$ 33,33 ou R$ 33,34" quando sobram centavos. */
@@ -14,7 +15,7 @@ export function montarResumo(nomeDaLista: string, acerto: Acerto, participantes:
     (t) => `${t.de.nome} paga ${formatarReais(t.valor)} para ${t.para.nome}`,
   )
   const recebe = new Set(acerto.transferencias.map((t) => t.para.id))
-  const pix = participantes.filter((p) => p.pix && recebe.has(p.id)).map((p) => `${p.nome}: ${p.pix}`)
+  const pix = participantes.filter((p) => p.pix && recebe.has(p.id)).map((p) => `${p.nome}: ${chaveParaCopiar(p.pix!)}`)
   return [
     `*Acerto: ${nomeDaLista}*`,
     `Total: ${formatarReais(acerto.total)}`,
