@@ -48,8 +48,8 @@ export function Pix({ cliente, participantes, euId, recarregar }: Props) {
                 <span>{p.pix}</span>
               </span>
               <button
-                className="botao pequeno"
-                aria-label={`Copiar Pix de ${p.nome}`}
+                className="copiar"
+                aria-label={copiado === p.id ? `Pix de ${p.nome} copiado` : `Copiar Pix de ${p.nome}`}
                 onClick={() =>
                   navigator.clipboard.writeText(chaveParaCopiar(p.pix!)).then(
                     () => setCopiado(p.id),
@@ -57,7 +57,7 @@ export function Pix({ cliente, participantes, euId, recarregar }: Props) {
                   )
                 }
               >
-                {copiado === p.id ? 'Copiado' : 'Copiar'}
+                <Icone nome={copiado === p.id ? 'certo' : 'copiar'} />
               </button>
               <button className="botao-icone" onClick={() => setAberto(p.id)} aria-label={`Editar Pix de ${p.nome}`}>
                 <Icone nome="editar" />

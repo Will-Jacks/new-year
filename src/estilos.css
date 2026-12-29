@@ -533,10 +533,17 @@ img.avatar {
   background: var(--fundo);
 }
 
-.botao.pequeno {
+.copiar {
   flex: none;
-  min-height: 44px;
-  padding: 0 18px;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--garrafa);
+  color: var(--papel);
 }
 
 .titulo-pix {
