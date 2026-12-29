@@ -810,7 +810,7 @@ small {
   position: fixed;
   inset: auto 0 calc(12px + env(safe-area-inset-bottom));
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: 1fr 1fr 1.4fr 1fr;
   gap: 2px;
   width: min(420px, calc(100vw - 24px));
   margin: 0 auto;
