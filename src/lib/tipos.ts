@@ -11,6 +11,8 @@ export type Item = {
   responsavel_id: string | null
   comprado: boolean
   refeicao: Refeicao | null
+  /** true = checklist do que levar de casa; false = lista de compras. */
+  para_levar: boolean
 }
 
 export type Pagamento = {

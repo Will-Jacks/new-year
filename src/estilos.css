@@ -810,8 +810,8 @@ small {
   position: fixed;
   inset: auto 0 calc(12px + env(safe-area-inset-bottom));
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 4px;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 2px;
   width: min(420px, calc(100vw - 24px));
   margin: 0 auto;
   padding: 6px;
@@ -830,7 +830,7 @@ small {
   border-radius: 28px;
   background: none;
   color: #d5e5dc;
-  font-size: 0.88rem;
+  font-size: 0.82rem;
   font-weight: 600;
 }
 

@@ -20,6 +20,7 @@ type Dados = {
 
 const ABAS = [
   { nome: 'Lista', icone: 'lista' },
+  { nome: 'Levar', icone: 'levar' },
   { nome: 'Pagamentos', icone: 'pagamentos' },
   { nome: 'Acerto', icone: 'acerto' },
 ] as const
@@ -30,7 +31,7 @@ async function buscarDados(cliente: SupabaseClient, listaId: string): Promise<Da
     cliente.from('participantes').select('id, nome').order('criado_em').order('id'),
     cliente
       .from('itens')
-      .select('id, nome, quantidade, responsavel_id, comprado, refeicao')
+      .select('id, nome, quantidade, responsavel_id, comprado, refeicao, para_levar')
       .order('criado_em', { ascending: false })
       .order('id'),
     cliente
@@ -169,7 +170,12 @@ export function ListaAberta({ listaId }: { listaId: string }) {
         </p>
       )}
       <main className="com-abas">
-        {aba === 'Lista' && <TelaLista {...comuns} itens={itens} mudarNaTela={mudarItemNaTela} />}
+        {aba === 'Lista' && (
+          <TelaLista {...comuns} itens={itens.filter((i) => !i.para_levar)} mudarNaTela={mudarItemNaTela} />
+        )}
+        {aba === 'Levar' && (
+          <TelaLista {...comuns} paraLevar itens={itens.filter((i) => i.para_levar)} mudarNaTela={mudarItemNaTela} />
+        )}
         {aba === 'Pagamentos' && <TelaPagamentos {...comuns} pagamentos={pagamentos} euId={eu.id} />}
         {aba === 'Acerto' && (
           <TelaAcerto nomeDaLista={lista.nome} participantes={participantes} pagamentos={pagamentos} />

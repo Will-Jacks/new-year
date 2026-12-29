@@ -23,6 +23,8 @@ create table public.itens (
   responsavel_id uuid references public.participantes (id) on delete set null,
   comprado boolean not null default false,
   refeicao text check (refeicao in ('ceia', 'cafe', 'almoco', 'jantar')),
+  -- true = checklist do que levar de casa; false = lista de compras
+  para_levar boolean not null default false,
   criado_em timestamptz not null default now()
 );
 

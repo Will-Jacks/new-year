@@ -16,9 +16,19 @@ type Props = {
   itens: Item[]
   recarregar: () => Promise<void>
   mudarNaTela: (id: string, campos: Partial<Item>) => void
+  /** Mostra o checklist do que levar de casa, sem refeições, em vez da lista de compras. */
+  paraLevar?: boolean
 }
 
-export function TelaLista({ cliente, listaId, participantes, itens, recarregar, mudarNaTela }: Props) {
+export function TelaLista({
+  cliente,
+  listaId,
+  participantes,
+  itens,
+  recarregar,
+  mudarNaTela,
+  paraLevar = false,
+}: Props) {
   const [nome, setNome] = useState('')
   const [quantidade, setQuantidade] = useState('')
   const [erro, setErro] = useState('')
@@ -32,6 +42,10 @@ export function TelaLista({ cliente, listaId, participantes, itens, recarregar, 
   const secoes = [...REFEICOES, { id: null, nome: 'Outros', icone: 'outros' } as const]
     .map((secao) => ({ ...secao, itens: ordenados.filter((i) => i.refeicao === secao.id) }))
     .filter((secao) => secao.itens.length > 0)
+  const textoDeQuemLeva = (item: Item) => {
+    const pessoa = participantes.find((p) => p.id === item.responsavel_id)
+    return pessoa ? `${pessoa.nome} leva` : 'Quem vai levar?'
+  }
   const editando = itens.find((i) => i.id === editandoId)
   const progresso = itens.length > 0 ? (comprados.length / itens.length) * 100 : 0
 
@@ -46,7 +60,13 @@ export function TelaLista({ cliente, listaId, participantes, itens, recarregar, 
     const falha = await gravar(
       cliente
         .from('itens')
-        .insert({ lista_id: listaId, nome: nome.trim(), quantidade: quantidade.trim(), refeicao })
+        .insert({
+          lista_id: listaId,
+          nome: nome.trim(),
+          quantidade: quantidade.trim(),
+          refeicao,
+          para_levar: paraLevar,
+        })
         .select('id'),
     )
     setSalvando(false)
@@ -70,7 +90,7 @@ export function TelaLista({ cliente, listaId, participantes, itens, recarregar, 
     <>
       <section className="destaque">
         <p className="numero">
-          <strong>{comprados.length}</strong> de {itens.length} comprados
+          <strong>{comprados.length}</strong> de {itens.length} {paraLevar ? 'separados' : 'comprados'}
         </p>
         <div className="taca" aria-hidden="true">
           <div style={{ width: `${progresso}%` }} />
@@ -82,7 +102,7 @@ export function TelaLista({ cliente, listaId, participantes, itens, recarregar, 
           <input
             name="nome"
             aria-label="Item"
-            placeholder="O que falta?"
+            placeholder={paraLevar ? 'O que levar?' : 'O que falta?'}
             value={nome}
             onChange={(e) => setNome(e.target.value)}
             maxLength={100}
@@ -102,7 +122,7 @@ export function TelaLista({ cliente, listaId, participantes, itens, recarregar, 
             <Icone nome="mais" />
           </button>
         </div>
-        {nome.trim() && <EscolherRefeicao valor={refeicao} aoMudar={setRefeicao} />}
+        {!paraLevar && nome.trim() && <EscolherRefeicao valor={refeicao} aoMudar={setRefeicao} />}
         <p className="erro" role="alert">
           {erro}
         </p>
@@ -110,8 +130,12 @@ export function TelaLista({ cliente, listaId, participantes, itens, recarregar, 
 
       {itens.length === 0 && (
         <div className="vazio">
-          <h2>A lista está vazia</h2>
-          <p>Escreva acima o primeiro item da festa.</p>
+          <h2>{paraLevar ? 'Nada para levar ainda' : 'A lista está vazia'}</h2>
+          <p>
+            {paraLevar
+              ? 'Escreva acima o que o grupo precisa levar de casa.'
+              : 'Escreva acima o primeiro item da festa.'}
+          </p>
         </div>
       )}
 
@@ -122,14 +146,16 @@ export function TelaLista({ cliente, listaId, participantes, itens, recarregar, 
       )}
 
       {secoes.map(({ id, nome: titulo, icone, itens: daSecao }) => (
-        <section key={id} className="secao" aria-label={titulo}>
-          <header>
-            <Icone nome={icone} />
-            <h2>{titulo}</h2>
-            <span>
-              {daSecao.filter((i) => i.comprado).length} de {daSecao.length}
-            </span>
-          </header>
+        <section key={id} className="secao" aria-label={paraLevar ? 'O que levar' : titulo}>
+          {!paraLevar && (
+            <header>
+              <Icone nome={icone} />
+              <h2>{titulo}</h2>
+              <span>
+                {daSecao.filter((i) => i.comprado).length} de {daSecao.length}
+              </span>
+            </header>
+          )}
           <ul className="itens">
             {daSecao.map((item) => (
               <li key={item.id} className={item.comprado ? 'item comprado' : 'item'}>
@@ -145,6 +171,7 @@ export function TelaLista({ cliente, listaId, participantes, itens, recarregar, 
                   <span className="texto">
                     <strong>{item.nome}</strong>
                     {item.quantidade && <small>{item.quantidade}</small>}
+                    {paraLevar && <small>{textoDeQuemLeva(item)}</small>}
                   </span>
                 </label>
                 <span className="quem-leva">
@@ -259,7 +286,7 @@ function EditarItem({ cliente, item, aoTerminar, aoCancelar }: EditarProps) {
             autoComplete="off"
           />
         </label>
-        <EscolherRefeicao valor={refeicao} aoMudar={setRefeicao} />
+        {!item.para_levar && <EscolherRefeicao valor={refeicao} aoMudar={setRefeicao} />}
         <p className="erro" role="alert">
           {erro}
         </p>

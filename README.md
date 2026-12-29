@@ -24,7 +24,7 @@ Não há backend próprio.
 
 ## Telas
 
-Pensado primeiro para celular (largura de 360 px), em português, com três abas embaixo.
+Pensado primeiro para celular (largura de 360 px), em português, com quatro abas embaixo.
 
 ### Entrada: "Quem é você?"
 
@@ -41,6 +41,12 @@ Pensado primeiro para celular (largura de 360 px), em português, com três abas
 - Itens separados por refeição: Ceia, Café da manhã, Almoço, Jantar e, se não tiver refeição, Outros.
 - Comprados vão para o fim da sua refeição, riscados.
 - Contador, por exemplo: "7 de 15 comprados".
+
+### Levar
+
+- Checklist do que o grupo leva de casa (como a AirFryer), separado da lista de compras.
+- Cada item tem um checkbox de separado, nome, quantidade e quem vai levar.
+- Mesmo funcionamento da Lista, sem refeições.
 
 ### Pagamentos
 
@@ -111,6 +117,8 @@ create table public.itens (
   responsavel_id uuid references public.participantes (id) on delete set null,
   comprado boolean not null default false,
   refeicao text check (refeicao in ('ceia', 'cafe', 'almoco', 'jantar')),
+  -- true = checklist do que levar de casa; false = lista de compras
+  para_levar boolean not null default false,
   criado_em timestamptz not null default now()
 );
 
