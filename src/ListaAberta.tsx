@@ -1,11 +1,12 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Avatar } from './componentes/Avatar'
 import { Icone } from './componentes/Icone'
 import { lerIdentidade, salvarIdentidade } from './lib/identidade'
 import { criarCliente } from './lib/supabase'
-import type { Item, Lista, Pagamento, Participante } from './lib/tipos'
+import type { Aviso as AvisoDoGrupo, Item, Lista, Pagamento, Participante } from './lib/tipos'
 import { Aviso } from './telas/Aviso'
+import { Avisos } from './telas/Avisos'
 import { QuemEVoce } from './telas/QuemEVoce'
 import { TelaAcerto } from './telas/TelaAcerto'
 import { TelaLista } from './telas/TelaLista'
@@ -16,19 +17,20 @@ type Dados = {
   participantes: Participante[]
   itens: Item[]
   pagamentos: Pagamento[]
+  avisos: AvisoDoGrupo[]
 }
 
 const ABAS = [
-  { nome: 'Lista', icone: 'lista' },
-  { nome: 'Levar', icone: 'levar' },
-  { nome: 'Pagamentos', icone: 'pagamentos' },
-  { nome: 'Acerto', icone: 'acerto' },
+  { nome: 'Compras', titulo: 'Lista de compras', icone: 'lista', cor: '#0d3b2d' },
+  { nome: 'Levar', titulo: 'O que levar', icone: 'levar', cor: '#0b4a6b' },
+  { nome: 'Pagamentos', titulo: 'Pagamentos', icone: 'pagamentos', cor: '#4b2350' },
+  { nome: 'Acerto', titulo: 'Acerto de contas', icone: 'acerto', cor: '#7a2f1d' },
 ] as const
 
 async function buscarDados(cliente: SupabaseClient, listaId: string): Promise<Dados> {
-  const [lista, participantes, itens, pagamentos] = await Promise.all([
+  const [lista, participantes, itens, pagamentos, avisos] = await Promise.all([
     cliente.from('listas').select('id, nome').eq('id', listaId).maybeSingle(),
-    cliente.from('participantes').select('id, nome').order('criado_em').order('id'),
+    cliente.from('participantes').select('id, nome, pix').order('criado_em').order('id'),
     cliente
       .from('itens')
       .select('id, nome, quantidade, responsavel_id, comprado, refeicao, categoria, para_levar')
@@ -39,14 +41,16 @@ async function buscarDados(cliente: SupabaseClient, listaId: string): Promise<Da
       .select('id, participante_id, descricao, valor_centavos, dividido_por')
       .order('criado_em', { ascending: false })
       .order('id'),
+    cliente.from('avisos').select('id, titulo, texto').order('criado_em').order('id'),
   ])
-  const erro = lista.error ?? participantes.error ?? itens.error ?? pagamentos.error
+  const erro = lista.error ?? participantes.error ?? itens.error ?? pagamentos.error ?? avisos.error
   if (erro) throw erro
   return {
     lista: lista.data,
     participantes: participantes.data ?? [],
     itens: itens.data ?? [],
     pagamentos: pagamentos.data ?? [],
+    avisos: avisos.data ?? [],
   }
 }
 
@@ -56,7 +60,7 @@ export function ListaAberta({ listaId }: { listaId: string }) {
   const [falhou, setFalhou] = useState(false)
   const [euId, setEuId] = useState(() => lerIdentidade(listaId))
   const [trocando, setTrocando] = useState(false)
-  const [aba, setAba] = useState<(typeof ABAS)[number]['nome']>('Lista')
+  const [aba, setAba] = useState<(typeof ABAS)[number]['nome']>('Compras')
   const [fotos, setFotos] = useState<Record<string, string>>({})
   const ultimaBusca = useRef(0)
 
@@ -137,7 +141,7 @@ export function ListaAberta({ listaId }: { listaId: string }) {
     )
   }
 
-  const { lista, itens, pagamentos } = dados
+  const { lista, itens, pagamentos, avisos } = dados
   const participantes = dados.participantes.map((p) => ({ ...p, foto: fotos[p.id] }))
   if (!lista) return <Aviso>Link inválido. Peça o link no grupo.</Aviso>
 
@@ -168,14 +172,20 @@ export function ListaAberta({ listaId }: { listaId: string }) {
     )
   }
 
+  const { titulo, icone, cor } = ABAS.find((a) => a.nome === aba)!
   const comuns = { cliente, listaId, participantes, recarregar }
 
   return (
-    <>
+    <div className="app" style={{ '--tema': cor } as CSSProperties}>
       <header className="topo">
-        <h1>{lista.nome}</h1>
+        <span className="topo-icone">
+          <Icone nome={icone} />
+        </span>
+        <div>
+          <p>{lista.nome}</p>
+          <h1>{titulo}</h1>
+        </div>
         <button className="trocar" onClick={() => setTrocando(true)} aria-label={`Você é ${eu.nome}. Trocar`}>
-          <span>{eu.nome}</span>
           <Avatar id={eu.id} participantes={participantes} />
         </button>
       </header>
@@ -185,11 +195,13 @@ export function ListaAberta({ listaId }: { listaId: string }) {
         </p>
       )}
       <main className="com-abas">
-        {aba === 'Lista' && (
+        {aba === 'Compras' && (
           <TelaLista {...comuns} itens={itens.filter((i) => !i.para_levar)} mudarNaTela={mudarItemNaTela} />
         )}
         {aba === 'Levar' && (
-          <TelaLista {...comuns} paraLevar itens={itens.filter((i) => i.para_levar)} mudarNaTela={mudarItemNaTela} />
+          <TelaLista {...comuns} paraLevar itens={itens.filter((i) => i.para_levar)} mudarNaTela={mudarItemNaTela}>
+            <Avisos cliente={cliente} listaId={listaId} avisos={avisos} recarregar={recarregar} />
+          </TelaLista>
         )}
         {aba === 'Pagamentos' && <TelaPagamentos {...comuns} pagamentos={pagamentos} euId={eu.id} />}
         {aba === 'Acerto' && (
@@ -211,7 +223,7 @@ export function ListaAberta({ listaId }: { listaId: string }) {
           </button>
         ))}
       </nav>
-    </>
+    </div>
   )
 }
 

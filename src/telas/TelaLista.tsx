@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { useState, type FormEvent } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
 import { Avatar } from '../componentes/Avatar'
 import { BotaoApagar } from '../componentes/BotaoApagar'
 import { EscolherGrupo } from '../componentes/EscolherGrupo'
@@ -18,6 +18,8 @@ type Props = {
   mudarNaTela: (id: string, campos: Partial<Item>) => void
   /** Mostra o checklist do que levar de casa, por categoria, em vez da lista de compras. */
   paraLevar?: boolean
+  /** Aparece entre o campo de adicionar e os itens. */
+  children?: ReactNode
 }
 
 export function TelaLista({
@@ -28,6 +30,7 @@ export function TelaLista({
   recarregar,
   mudarNaTela,
   paraLevar = false,
+  children,
 }: Props) {
   const [nome, setNome] = useState('')
   const [quantidade, setQuantidade] = useState('')
@@ -129,6 +132,8 @@ export function TelaLista({
           {erro}
         </p>
       </form>
+
+      {children}
 
       {itens.length === 0 && (
         <div className="vazio">

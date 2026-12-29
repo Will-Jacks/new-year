@@ -2,7 +2,9 @@ import type { Categoria, Refeicao } from './grupos'
 
 export type Lista = { id: string; nome: string }
 
-export type Participante = { id: string; nome: string; foto?: string }
+export type Participante = { id: string; nome: string; pix: string | null; foto?: string }
+
+export type Aviso = { id: string; titulo: string; texto: string }
 
 export type Item = {
   id: string

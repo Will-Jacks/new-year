@@ -45,6 +45,7 @@ Pensado primeiro para celular (largura de 360 px), em português, com quatro aba
 ### Levar
 
 - Checklist do que o grupo leva de casa (como a AirFryer), separado da lista de compras.
+- Quadro de avisos do grupo no topo, que passa sozinho até alguém tocar. Dá para adicionar, editar e apagar.
 - Cada item tem um checkbox de separado, nome, quantidade e quem vai levar.
 - Mesmo funcionamento da Lista, separado por categoria: Cozinha e bar, Decoração e festa, Praia, Cama e banho, Som e jogos, Saúde e limpeza e Outros. As categorias vazias também aparecem, para lembrar o que falta.
 
@@ -62,6 +63,7 @@ Pensado primeiro para celular (largura de 360 px), em português, com quatro aba
 - Total gasto e quanto cabe a cada um (só o total, se alguma compra não for de todos).
 - Por pessoa: quanto pagou, sua parte e o saldo.
 - Transferências sugeridas, por exemplo: "Caio paga R$ 120,00 para Ana".
+- Chave Pix de quem tem uma em `participantes.pix`, com botão de copiar. É cadastrada direto no banco.
 - Botão "Copiar resumo" com um texto pronto para o WhatsApp.
 
 ## Regras do acerto
@@ -104,6 +106,8 @@ create table public.participantes (
   nome text not null check (char_length(trim(nome)) between 1 and 40),
   -- Foto pequena do avatar, em data URL; null = mostra a inicial
   foto text check (foto like 'data:image/%' and char_length(foto) < 60000),
+  -- Chave Pix, mostrada na aba Acerto
+  pix text check (char_length(pix) between 1 and 100),
   criado_em timestamptz not null default now()
 );
 
@@ -138,6 +142,15 @@ create table public.pagamentos (
   criado_em timestamptz not null default now()
 );
 
+-- Quadro de avisos do grupo
+create table public.avisos (
+  id uuid primary key default gen_random_uuid(),
+  lista_id uuid not null references public.listas (id) on delete cascade,
+  titulo text not null default '' check (char_length(titulo) <= 40),
+  texto text not null check (char_length(trim(texto)) between 1 and 400),
+  criado_em timestamptz not null default now()
+);
+
 -- Código da lista, enviado pelo app no cabeçalho x-lista-id
 create function public.lista_da_requisicao() returns text
 language sql stable set search_path = ''
@@ -149,11 +162,12 @@ alter table public.listas enable row level security;
 alter table public.participantes enable row level security;
 alter table public.itens enable row level security;
 alter table public.pagamentos enable row level security;
+alter table public.avisos enable row level security;
 
 grant usage on schema public to anon;
 grant select on public.listas to anon;
 grant select, insert, update, delete
-  on public.participantes, public.itens, public.pagamentos to anon;
+  on public.participantes, public.itens, public.pagamentos, public.avisos to anon;
 
 create policy "ler a lista do link" on public.listas
   for select to anon
@@ -170,6 +184,11 @@ create policy "acesso pelo link" on public.itens
   with check (lista_id::text = public.lista_da_requisicao());
 
 create policy "acesso pelo link" on public.pagamentos
+  for all to anon
+  using (lista_id::text = public.lista_da_requisicao())
+  with check (lista_id::text = public.lista_da_requisicao());
+
+create policy "acesso pelo link" on public.avisos
   for all to anon
   using (lista_id::text = public.lista_da_requisicao())
   with check (lista_id::text = public.lista_da_requisicao());
@@ -195,6 +214,8 @@ create trigger avisar_mudanca after insert or update or delete
   on public.itens for each row execute function public.avisar_mudanca();
 create trigger avisar_mudanca after insert or update or delete
   on public.pagamentos for each row execute function public.avisar_mudanca();
+create trigger avisar_mudanca after insert or update or delete
+  on public.avisos for each row execute function public.avisar_mudanca();
 ```
 
 Depois, criar a lista e guardar o `id` retornado:
@@ -254,7 +275,7 @@ No deploy, cadastrar as mesmas duas variáveis na Vercel.
 
 ## Fora do escopo
 
-Login, criar listas pela interface, preço por item, divisão com pesos diferentes, parcelas, pagamento por Pix, modo offline, notificações e categorias criadas pela interface.
+Login, criar listas pela interface, preço por item, divisão com pesos diferentes, parcelas, pagamento por Pix dentro do app, modo offline, notificações e categorias criadas pela interface.
 
 ## Atenção
 

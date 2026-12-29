@@ -31,7 +31,7 @@ export function QuemEVoce({ cliente, lista, participantes, euId, aoEscolher, rec
     const { data, error } = await cliente
       .from('participantes')
       .insert({ lista_id: lista.id, nome: nomeLimpo })
-      .select('id, nome')
+      .select('id, nome, pix')
       .single()
 
     if (error) {

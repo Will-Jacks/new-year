@@ -5,6 +5,7 @@ import { calcularAcerto } from '../lib/acerto'
 import { formatarReais } from '../lib/dinheiro'
 import { montarResumo, textoDaParte } from '../lib/resumo'
 import type { Pagamento, Participante } from '../lib/tipos'
+import { Pix } from './Pix'
 
 type Props = { nomeDaLista: string; participantes: Participante[]; pagamentos: Pagamento[] }
 
@@ -14,7 +15,7 @@ export function TelaAcerto({ nomeDaLista, participantes, pagamentos }: Props) {
   const [copiaManual, setCopiaManual] = useState(false)
 
   const acerto = calcularAcerto(participantes, pagamentos)
-  const resumo = montarResumo(nomeDaLista, acerto)
+  const resumo = montarResumo(nomeDaLista, acerto, participantes)
   const partes = textoDaParte(acerto)
 
   if (acerto.total === 0) {
@@ -66,6 +67,8 @@ export function TelaAcerto({ nomeDaLista, participantes, pagamentos }: Props) {
           </label>
         </div>
       )}
+
+      <Pix participantes={participantes} />
 
       <section className="bloco">
         <h2>Quem paga quem</h2>

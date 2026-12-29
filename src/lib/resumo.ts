@@ -1,5 +1,6 @@
 import type { Acerto } from './acerto'
 import { formatarReais } from './dinheiro'
+import type { Participante } from './tipos'
 
 /** "R$ 33,33", ou "R$ 33,33 ou R$ 33,34" quando sobram centavos. */
 export function textoDaParte({ pessoas }: Acerto): string {
@@ -8,10 +9,12 @@ export function textoDaParte({ pessoas }: Acerto): string {
 }
 
 /** Texto para o WhatsApp, onde *asteriscos* viram negrito. */
-export function montarResumo(nomeDaLista: string, acerto: Acerto): string {
+export function montarResumo(nomeDaLista: string, acerto: Acerto, participantes: Participante[]): string {
   const transferencias = acerto.transferencias.map(
     (t) => `${t.de.nome} paga ${formatarReais(t.valor)} para ${t.para.nome}`,
   )
+  const recebe = new Set(acerto.transferencias.map((t) => t.para.id))
+  const pix = participantes.filter((p) => p.pix && recebe.has(p.id)).map((p) => `${p.nome}: ${p.pix}`)
   return [
     `*Acerto: ${nomeDaLista}*`,
     `Total: ${formatarReais(acerto.total)}`,
@@ -25,5 +28,6 @@ export function montarResumo(nomeDaLista: string, acerto: Acerto): string {
     '',
     '*Transferências*',
     ...(transferencias.length > 0 ? transferencias : ['Ninguém deve nada.']),
+    ...(pix.length > 0 ? ['', '*Pix*', ...pix] : []),
   ].join('\n')
 }

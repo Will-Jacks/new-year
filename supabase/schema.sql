@@ -10,6 +10,8 @@ create table public.participantes (
   nome text not null check (char_length(trim(nome)) between 1 and 40),
   -- Foto pequena do avatar, em data URL; null = mostra a inicial
   foto text check (foto like 'data:image/%' and char_length(foto) < 60000),
+  -- Chave Pix, mostrada na aba Acerto
+  pix text check (char_length(pix) between 1 and 100),
   criado_em timestamptz not null default now()
 );
 
@@ -44,6 +46,15 @@ create table public.pagamentos (
   criado_em timestamptz not null default now()
 );
 
+-- Quadro de avisos do grupo
+create table public.avisos (
+  id uuid primary key default gen_random_uuid(),
+  lista_id uuid not null references public.listas (id) on delete cascade,
+  titulo text not null default '' check (char_length(titulo) <= 40),
+  texto text not null check (char_length(trim(texto)) between 1 and 400),
+  criado_em timestamptz not null default now()
+);
+
 -- Código da lista, enviado pelo app no cabeçalho x-lista-id
 create function public.lista_da_requisicao() returns text
 language sql stable set search_path = ''
@@ -55,11 +66,12 @@ alter table public.listas enable row level security;
 alter table public.participantes enable row level security;
 alter table public.itens enable row level security;
 alter table public.pagamentos enable row level security;
+alter table public.avisos enable row level security;
 
 grant usage on schema public to anon;
 grant select on public.listas to anon;
 grant select, insert, update, delete
-  on public.participantes, public.itens, public.pagamentos to anon;
+  on public.participantes, public.itens, public.pagamentos, public.avisos to anon;
 
 create policy "ler a lista do link" on public.listas
   for select to anon
@@ -76,6 +88,11 @@ create policy "acesso pelo link" on public.itens
   with check (lista_id::text = public.lista_da_requisicao());
 
 create policy "acesso pelo link" on public.pagamentos
+  for all to anon
+  using (lista_id::text = public.lista_da_requisicao())
+  with check (lista_id::text = public.lista_da_requisicao());
+
+create policy "acesso pelo link" on public.avisos
   for all to anon
   using (lista_id::text = public.lista_da_requisicao())
   with check (lista_id::text = public.lista_da_requisicao());
@@ -101,3 +118,5 @@ create trigger avisar_mudanca after insert or update or delete
   on public.itens for each row execute function public.avisar_mudanca();
 create trigger avisar_mudanca after insert or update or delete
   on public.pagamentos for each row execute function public.avisar_mudanca();
+create trigger avisar_mudanca after insert or update or delete
+  on public.avisos for each row execute function public.avisar_mudanca();

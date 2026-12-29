@@ -178,58 +178,83 @@ img.avatar {
 
 /* Topo e destaque formam um bloco só */
 
+.app {
+  --garrafa: var(--tema);
+  --garrafa-claro: color-mix(in srgb, var(--tema), white 16%);
+}
+
 .topo {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: calc(14px + env(safe-area-inset-top)) var(--lado) 8px;
+  gap: 12px;
+  padding: calc(16px + env(safe-area-inset-top)) var(--lado) 4px;
   background: var(--garrafa);
   color: var(--papel);
 }
 
-.topo h1 {
+.topo > div {
+  flex: 1;
   min-width: 0;
-  font-size: 1.15rem;
-  font-weight: 700;
-  overflow-wrap: anywhere;
 }
 
-.trocar {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-  max-width: 55%;
-  min-height: 46px;
-  padding: 4px 4px 4px 16px;
-  border: 0;
-  border-radius: 23px;
-  background: var(--garrafa-claro);
-}
-
-.trocar > span:first-child {
+.topo p {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--papel);
-  font-weight: 600;
+  font-size: 0.9rem;
+  line-height: 1.2;
+}
+
+.topo h1 {
+  font-size: clamp(1.4rem, 7.2vw, 1.9rem);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.topo-icone {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 16px;
+  background: var(--dourado);
+  color: var(--tinta);
+}
+
+.topo-icone .icone {
+  width: 28px;
+  height: 28px;
+}
+
+.trocar {
+  flex: none;
+  padding: 3px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--garrafa-claro);
+}
+
+.trocar .avatar {
+  width: 42px;
+  height: 42px;
 }
 
 .destaque {
   padding: 20px var(--lado) 32px;
   border-radius: 0 0 32px 32px;
   background: var(--garrafa);
-  color: #d5e5dc;
+  color: rgb(255 255 255 / 0.85);
 }
 
 .destaque .numero {
-  font-size: 1.35rem;
+  font-size: 1.2rem;
 }
 
 .destaque .numero strong {
   color: var(--papel);
-  font-size: 3.6rem;
+  font-size: 2.4rem;
   font-weight: 800;
   line-height: 1;
   letter-spacing: -0.03em;
@@ -399,6 +424,123 @@ img.avatar {
 
 .secao header span {
   color: var(--cinza);
+}
+
+/* Avisos */
+
+.avisos {
+  margin: 0 var(--lado) 28px;
+  padding: 10px 0 12px;
+  border-radius: 24px;
+  background: var(--dourado-claro);
+}
+
+.avisos header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 8px 0 16px;
+}
+
+.avisos header h2 {
+  flex: 1;
+  font-size: 1.15rem;
+}
+
+.avisos header button {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.95rem;
+}
+
+.avisos header button .icone {
+  width: 18px;
+  height: 18px;
+}
+
+.avisos > p {
+  padding: 4px 16px 8px;
+}
+
+.avisos ul {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.avisos li {
+  flex: 0 0 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  padding: 4px 16px;
+  scroll-snap-align: start;
+}
+
+.avisos li > div {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.avisos li strong {
+  font-size: 1.1rem;
+}
+
+.avisos li p {
+  white-space: pre-line;
+}
+
+.avisos .botao-icone {
+  margin-top: -8px;
+  color: var(--tinta);
+}
+
+.pontos {
+  display: flex;
+  justify-content: center;
+}
+
+.pontos button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.pontos button::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  background: rgb(18 38 30 / 0.3);
+  transition: width 0.2s;
+}
+
+.pontos button[aria-current]::before {
+  width: 22px;
+  background: var(--tinta);
+}
+
+.painel .formulario textarea {
+  resize: none;
+  background: var(--fundo);
+}
+
+.botao.pequeno {
+  flex: none;
+  min-height: 44px;
+  padding: 0 18px;
+}
+
+.chave {
+  font-size: 1.1rem;
 }
 
 /* Itens e pagamentos */
@@ -833,7 +975,7 @@ img.avatar {
   border: 0;
   border-radius: 28px;
   background: none;
-  color: #d5e5dc;
+  color: rgb(255 255 255 / 0.85);
   font-size: 0.82rem;
   font-weight: 600;
 }
