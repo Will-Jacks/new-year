@@ -35,7 +35,7 @@ async function buscarDados(cliente: SupabaseClient, listaId: string): Promise<Da
       .order('id'),
     cliente
       .from('pagamentos')
-      .select('id, participante_id, descricao, valor_centavos')
+      .select('id, participante_id, descricao, valor_centavos, dividido_por')
       .order('criado_em', { ascending: false })
       .order('id'),
   ])

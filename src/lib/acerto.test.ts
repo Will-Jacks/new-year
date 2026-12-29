@@ -5,7 +5,11 @@ const ana = { id: 'a', nome: 'Ana' }
 const bruno = { id: 'b', nome: 'Bruno' }
 const caio = { id: 'c', nome: 'Caio' }
 const duda = { id: 'd', nome: 'Duda' }
-const pagou = (participante_id: string, valor_centavos: number) => ({ participante_id, valor_centavos })
+const pagou = (participante_id: string, valor_centavos: number, dividido_por: string[] | null = null) => ({
+  participante_id,
+  valor_centavos,
+  dividido_por,
+})
 
 function calcular(...args: Parameters<typeof calcularAcerto>) {
   const acerto = calcularAcerto(...args)
@@ -60,4 +64,43 @@ test('vários credores e devedores', () => {
     ['Duda', 'Bruno', 2750],
     ['Duda', 'Ana', 1500],
   ])
+})
+
+test('divide a compra só entre quem participou', () => {
+  const pagamentos = [pagou('a', 40000), pagou('b', 6000, ['b', 'c'])]
+  expect(calcular([ana, bruno, caio, duda], pagamentos)).toEqual({
+    total: 46000,
+    partes: [10000, 13000, 13000, 10000],
+    transferencias: [
+      ['Caio', 'Ana', 13000],
+      ['Duda', 'Ana', 10000],
+      ['Bruno', 'Ana', 7000],
+    ],
+  })
+})
+
+test('quem pagou pode não ter participado, e os centavos ficam entre os participantes', () => {
+  expect(calcular([ana, bruno, caio, duda], [pagou('a', 1000, ['d', 'b', 'c'])])).toEqual({
+    total: 1000,
+    partes: [0, 334, 333, 333],
+    transferencias: [
+      ['Bruno', 'Ana', 334],
+      ['Caio', 'Ana', 333],
+      ['Duda', 'Ana', 333],
+    ],
+  })
+})
+
+test('marcar todo mundo é igual a não escolher ninguém', () => {
+  const todos = ['c', 'a', 'b']
+  const pagamentos = [pagou('a', 5000), pagou('b', 5000, todos), pagou('c', 5000)]
+  const acerto = calcularAcerto([ana, bruno, caio], pagamentos)
+  expect(acerto.transferencias).toEqual([])
+  expect(acerto.divisaoIgual).toBe(true)
+  expect(calcularAcerto([ana, bruno, caio], [pagou('a', 5000, ['a', 'b'])]).divisaoIgual).toBe(false)
+})
+
+test('ignora participantes que não existem mais', () => {
+  expect(calcular([ana, bruno], [pagou('a', 1000, ['b', 'x'])]).partes).toEqual([0, 1000])
+  expect(calcular([ana, bruno], [pagou('a', 1000, ['x'])]).partes).toEqual([500, 500])
 })

@@ -676,7 +676,7 @@ small {
   font-weight: 600;
 }
 
-.formulario input,
+.formulario input:not([type='checkbox']),
 .formulario select,
 .formulario textarea {
   width: 100%;
@@ -703,7 +703,7 @@ small {
   font-size: 1.4rem;
 }
 
-.formulario .campo-valor input {
+.formulario .campo-valor input:not([type='checkbox']) {
   min-width: 0;
   min-height: 68px;
   padding-left: 0;
@@ -736,6 +736,67 @@ small {
 .confirmar p {
   flex-basis: 100%;
   overflow-wrap: anywhere;
+}
+
+/* Quem participou */
+
+.titulo-pessoas {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+
+.titulo-pessoas .botao-texto {
+  padding: 0;
+  color: #14704f;
+}
+
+.pessoas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.formulario .pessoas label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px 0 5px;
+  border-radius: 22px;
+  background: var(--fundo);
+  color: var(--cinza);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.pessoas .avatar {
+  width: 34px;
+  height: 34px;
+  opacity: 0.45;
+}
+
+.pessoas input {
+  position: absolute;
+  opacity: 0;
+}
+
+.formulario .pessoas label:has(:checked) {
+  background: var(--garrafa);
+  color: var(--papel);
+}
+
+.pessoas :checked + .avatar {
+  opacity: 1;
+}
+
+.pessoas label:has(:focus-visible) {
+  outline: 3px solid var(--dourado);
+  outline-offset: 2px;
 }
 
 /* Abas */

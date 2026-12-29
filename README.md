@@ -47,12 +47,13 @@ Pensado primeiro para celular (largura de 360 px), em português, com três abas
 - Registrar quem pagou, descrição (como "Carnes no Atacadão") e valor em reais.
 - O valor é o **total da compra**, não o preço de cada item. Um pagamento não fica ligado a itens.
 - O campo de valor aceita `1.234,56` e `1234,56`.
+- Marcar quem participou da compra. O padrão é todos, inclusive quem entrar na lista depois.
 - Editar e apagar pagamento, com confirmação ao apagar.
 - Mostrar o total geral.
 
 ### Acerto
 
-- Total gasto e quanto cabe a cada um.
+- Total gasto e quanto cabe a cada um (só o total, se alguma compra não for de todos).
 - Por pessoa: quanto pagou, sua parte e o saldo.
 - Transferências sugeridas, por exemplo: "Caio paga R$ 120,00 para Ana".
 - Botão "Copiar resumo" com um texto pronto para o WhatsApp.
@@ -62,7 +63,8 @@ Pensado primeiro para celular (largura de 360 px), em português, com três abas
 Implementar como função pura em `src/lib/acerto.ts`, sem React nem Supabase.
 
 - Todo valor é **inteiro em centavos**. Nunca usar ponto flutuante para dinheiro.
-- A divisão é igual entre todos os participantes, inclusive quem não pagou nada.
+- Cada compra é dividida igualmente entre quem participou dela, inclusive quem não pagou nada. Sem escolha, são todos.
+- Compras do mesmo grupo de pessoas são somadas antes de dividir.
 - Se sobrarem centavos, distribuir um centavo por pessoa, na ordem de `criado_em` e depois `id`. A soma das partes deve ser exatamente o total.
 - Saldo = quanto pagou − sua parte. Positivo recebe, negativo paga.
 - Transferências: repetidamente, quem mais deve paga para quem mais tem a receber, no menor dos dois valores, até zerar. Isso dá no máximo `participantes − 1` transferências.
@@ -74,6 +76,7 @@ Implementar como função pura em `src/lib/acerto.ts`, sem React nem Supabase.
 | Ana 300,00; Bruno 120,00; Caio 0; Duda 60,00 | Parte de 120,00. Caio paga 120,00 para Ana; Duda paga 60,00 para Ana |
 | Ana 100,00; Bruno 0; Caio 0 | Partes de 33,34, 33,33 e 33,33. Bruno e Caio pagam 33,33 cada para Ana |
 | Todos pagaram o mesmo valor | Nenhuma transferência |
+| Ana 400,00 de todos; Bruno 60,00 só de Bruno e Caio (com Duda na lista) | Partes de 100,00, 130,00, 130,00 e 100,00 |
 | Nenhum pagamento, ou nenhum participante | Nenhuma transferência e nenhum erro |
 
 Em todos os casos, a soma dos saldos deve ser zero.
@@ -118,6 +121,8 @@ create table public.pagamentos (
   participante_id uuid not null references public.participantes (id),
   descricao text not null default '',
   valor_centavos integer not null check (valor_centavos > 0),
+  -- Quem divide esta compra; null = todos
+  dividido_por uuid[] check (cardinality(dividido_por) > 0),
   criado_em timestamptz not null default now()
 );
 
@@ -237,7 +242,7 @@ No deploy, cadastrar as mesmas duas variáveis na Vercel.
 
 ## Fora do escopo
 
-Login, criar listas pela interface, preço por item, divisão desigual, parcelas, pagamento por Pix, modo offline, notificações e categorias além das refeições.
+Login, criar listas pela interface, preço por item, divisão com pesos diferentes, parcelas, pagamento por Pix, modo offline, notificações e categorias além das refeições.
 
 ## Atenção
 

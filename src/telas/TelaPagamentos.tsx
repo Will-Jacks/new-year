@@ -4,6 +4,7 @@ import { Avatar } from '../componentes/Avatar'
 import { BotaoApagar } from '../componentes/BotaoApagar'
 import { Icone } from '../componentes/Icone'
 import { Painel } from '../componentes/Painel'
+import { quemDivide } from '../lib/acerto'
 import { formatarReais, formatarValor, lerCentavos } from '../lib/dinheiro'
 import { gravar } from '../lib/gravar'
 import type { Pagamento, Participante } from '../lib/tipos'
@@ -22,6 +23,12 @@ export function TelaPagamentos({ cliente, listaId, participantes, pagamentos, eu
   const [aberto, setAberto] = useState<string | null>(null)
 
   const total = pagamentos.reduce((soma, p) => soma + p.valor_centavos, 0)
+  const textoDaDivisao = (p: Pagamento) => {
+    const membros = quemDivide(participantes, p.dividido_por)
+    if (membros.length === participantes.length) return null
+    if (membros.length === 1) return `Só para ${membros[0].nome}`
+    return `Dividido entre ${new Intl.ListFormat('pt-BR').format(membros.map((m) => m.nome))}`
+  }
   const nomeDe = (id: string) => participantes.find((p) => p.id === id)?.nome ?? ''
   const editando = pagamentos.find((p) => p.id === aberto)
 
@@ -50,6 +57,7 @@ export function TelaPagamentos({ cliente, listaId, participantes, pagamentos, eu
             <span className="texto">
               <strong>{p.descricao || 'Compra'}</strong>
               <small>{nomeDe(p.participante_id)} pagou</small>
+              {textoDaDivisao(p) && <small>{textoDaDivisao(p)}</small>}
             </span>
             <strong className="quantia">{formatarReais(p.valor_centavos)}</strong>
             <button
@@ -69,7 +77,7 @@ export function TelaPagamentos({ cliente, listaId, participantes, pagamentos, eu
           cliente={cliente}
           listaId={listaId}
           participantes={participantes}
-          inicial={editando ?? { participante_id: euId, descricao: '', valor_centavos: 0 }}
+          inicial={editando ?? { participante_id: euId, descricao: '', valor_centavos: 0, dividido_por: null }}
           editarId={editando?.id}
           aoTerminar={() => {
             setAberto(null)
@@ -105,8 +113,12 @@ function FormularioPagamento({
   const [quem, setQuem] = useState(inicial.participante_id)
   const [descricao, setDescricao] = useState(inicial.descricao)
   const [valor, setValor] = useState(inicial.valor_centavos ? formatarValor(inicial.valor_centavos) : '')
+  // Ids marcados em "Quem participou".
+  const [marcados, setMarcados] = useState(() => quemDivide(participantes, inicial.dividido_por).map((p) => p.id))
   const [erro, setErro] = useState('')
   const [salvando, setSalvando] = useState(false)
+
+  const todos = participantes.every((p) => marcados.includes(p.id))
 
   async function executar(consulta: Parameters<typeof gravar>[0]) {
     setSalvando(true)
@@ -123,8 +135,17 @@ function FormularioPagamento({
       setErro('Confira o valor. Exemplo: 1.234,56')
       return
     }
+    if (marcados.length === 0) {
+      setErro('Marque pelo menos uma pessoa em "Quem participou".')
+      return
+    }
     const tabela = cliente.from('pagamentos')
-    const novo = { participante_id: quem, descricao: descricao.trim(), valor_centavos: centavos }
+    const novo = {
+      participante_id: quem,
+      descricao: descricao.trim(),
+      valor_centavos: centavos,
+      dividido_por: todos ? null : participantes.filter((p) => marcados.includes(p.id)).map((p) => p.id),
+    }
     if (!editarId) {
       void executar(tabela.insert({ lista_id: listaId, ...novo }).select('id'))
       return
@@ -134,6 +155,7 @@ function FormularioPagamento({
     if (novo.participante_id !== original.participante_id) campos.participante_id = novo.participante_id
     if (novo.descricao !== original.descricao) campos.descricao = novo.descricao
     if (novo.valor_centavos !== original.valor_centavos) campos.valor_centavos = novo.valor_centavos
+    if (String(novo.dividido_por) !== String(original.dividido_por)) campos.dividido_por = novo.dividido_por
     if (Object.keys(campos).length === 0) aoCancelar()
     else void executar(tabela.update(campos).eq('id', editarId).select('id'))
   }
@@ -174,6 +196,33 @@ function FormularioPagamento({
             autoComplete="off"
           />
         </label>
+        <div role="group" aria-label="Quem participou">
+          <div className="titulo-pessoas">
+            <span>Quem participou</span>
+            <button
+              type="button"
+              className="botao-texto"
+              onClick={() => setMarcados(todos ? [] : participantes.map((p) => p.id))}
+            >
+              {todos ? 'Desmarcar todos' : 'Marcar todos'}
+            </button>
+          </div>
+          <div className="pessoas">
+            {participantes.map((p) => (
+              <label key={p.id}>
+                <input
+                  type="checkbox"
+                  checked={marcados.includes(p.id)}
+                  onChange={(e) =>
+                    setMarcados(e.target.checked ? [...marcados, p.id] : marcados.filter((id) => id !== p.id))
+                  }
+                />
+                <Avatar id={p.id} participantes={participantes} />
+                {p.nome}
+              </label>
+            ))}
+          </div>
+        </div>
         <p className="erro" role="alert">
           {erro}
         </p>

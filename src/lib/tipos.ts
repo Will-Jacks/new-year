@@ -18,4 +18,6 @@ export type Pagamento = {
   participante_id: string
   descricao: string
   valor_centavos: number
+  /** Ids de quem divide a compra. null = todos, inclusive quem entrar depois. */
+  dividido_por: string[] | null
 }

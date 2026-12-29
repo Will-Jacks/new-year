@@ -39,9 +39,19 @@ export function TelaAcerto({ nomeDaLista, participantes, pagamentos }: Props) {
   return (
     <>
       <section className="destaque">
-        <p>Para cada um</p>
-        <p className={partes.length > 14 ? 'valor longo' : 'valor'}>{partes}</p>
-        <p>Total gasto: {formatarReais(acerto.total)}</p>
+        {acerto.divisaoIgual ? (
+          <>
+            <p>Para cada um</p>
+            <p className={partes.length > 14 ? 'valor longo' : 'valor'}>{partes}</p>
+            <p>Total gasto: {formatarReais(acerto.total)}</p>
+          </>
+        ) : (
+          <>
+            <p>Total gasto</p>
+            <p className="valor">{formatarReais(acerto.total)}</p>
+            <p>Cada um paga só as compras de que participou.</p>
+          </>
+        )}
         <button className="botao dourado" onClick={() => void copiar()}>
           <Icone nome={copiado === resumo ? 'certo' : 'copiar'} />
           {copiado === resumo ? 'Resumo copiado' : 'Copiar resumo'}

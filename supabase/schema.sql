@@ -33,6 +33,8 @@ create table public.pagamentos (
   participante_id uuid not null references public.participantes (id),
   descricao text not null default '',
   valor_centavos integer not null check (valor_centavos > 0),
+  -- Quem divide esta compra; null = todos
+  dividido_por uuid[] check (cardinality(dividido_por) > 0),
   criado_em timestamptz not null default now()
 );
 

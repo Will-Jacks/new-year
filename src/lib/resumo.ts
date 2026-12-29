@@ -15,10 +15,13 @@ export function montarResumo(nomeDaLista: string, acerto: Acerto): string {
   return [
     `*Acerto: ${nomeDaLista}*`,
     `Total: ${formatarReais(acerto.total)}`,
-    `Para cada um: ${textoDaParte(acerto)}`,
+    ...(acerto.divisaoIgual ? [`Para cada um: ${textoDaParte(acerto)}`] : []),
     '',
     '*Quanto cada um pagou*',
-    ...acerto.pessoas.map((p) => `${p.pessoa.nome}: ${formatarReais(p.pagou)}`),
+    ...acerto.pessoas.map((p) => {
+      const parte = acerto.divisaoIgual ? '' : ` (parte: ${formatarReais(p.parte)})`
+      return `${p.pessoa.nome}: ${formatarReais(p.pagou)}${parte}`
+    }),
     '',
     '*Transferências*',
     ...(transferencias.length > 0 ? transferencias : ['Ninguém deve nada.']),
