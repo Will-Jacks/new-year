@@ -2,10 +2,12 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { useState, type FormEvent } from 'react'
 import { Avatar } from '../componentes/Avatar'
 import { BotaoApagar } from '../componentes/BotaoApagar'
+import { useDesfazer } from '../componentes/Desfazer'
 import { Icone } from '../componentes/Icone'
 import { Painel } from '../componentes/Painel'
 import { quemDivide } from '../lib/acerto'
 import { formatarReais, formatarValor, lerCentavos } from '../lib/dinheiro'
+import { apagarLinha } from '../lib/apagar'
 import { gravar } from '../lib/gravar'
 import type { Pagamento, Participante } from '../lib/tipos'
 
@@ -116,9 +118,22 @@ function FormularioPagamento({
   // Ids marcados em "Quem participou".
   const [marcados, setMarcados] = useState(() => quemDivide(participantes, inicial.dividido_por).map((p) => p.id))
   const [erro, setErro] = useState('')
+  const oferecerDesfazer = useDesfazer()
   const [salvando, setSalvando] = useState(false)
 
   const todos = participantes.every((p) => marcados.includes(p.id))
+
+  async function apagar() {
+    setSalvando(true)
+    const resultado = await apagarLinha(cliente, 'pagamentos', editarId!)
+    setSalvando(false)
+    if (resultado.falha !== null) {
+      setErro(resultado.falha)
+      return
+    }
+    oferecerDesfazer(`"${original.descricao || 'Compra'}" foi apagado`, resultado.restaurar)
+    aoTerminar()
+  }
 
   async function executar(consulta: Parameters<typeof gravar>[0]) {
     setSalvando(true)
@@ -236,7 +251,7 @@ function FormularioPagamento({
           <BotaoApagar
             pergunta={`Apagar "${original.descricao || 'Compra'}", de ${formatarReais(original.valor_centavos)}?`}
             desativado={salvando}
-            aoApagar={() => void executar(cliente.from('pagamentos').delete().eq('id', editarId).select('id'))}
+            aoApagar={() => void apagar()}
           />
         )}
       </form>

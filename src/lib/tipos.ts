@@ -27,3 +27,6 @@ export type Pagamento = {
   /** Ids de quem divide a compra. null = todos, inclusive quem entrar depois. */
   dividido_por: string[] | null
 }
+
+/** Uma transferência do acerto que já foi feita. */
+export type Quitacao = { id: string; de_id: string; para_id: string; valor_centavos: number; numero: number }

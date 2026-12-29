@@ -2,9 +2,11 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { Avatar } from '../componentes/Avatar'
 import { BotaoApagar } from '../componentes/BotaoApagar'
+import { useDesfazer } from '../componentes/Desfazer'
 import { EscolherGrupo } from '../componentes/EscolherGrupo'
 import { Icone } from '../componentes/Icone'
 import { Painel } from '../componentes/Painel'
+import { apagarLinha } from '../lib/apagar'
 import { gravar } from '../lib/gravar'
 import { CATEGORIAS, REFEICOES, type Grupo } from '../lib/grupos'
 import type { Item, Participante } from '../lib/tipos'
@@ -252,7 +254,20 @@ function EditarItem({ cliente, item, aoTerminar, aoCancelar }: EditarProps) {
   const campoDoGrupo = item.para_levar ? 'categoria' : 'refeicao'
   const [grupo, setGrupo] = useState<Grupo | null>(item[campoDoGrupo])
   const [erro, setErro] = useState('')
+  const oferecerDesfazer = useDesfazer()
   const [salvando, setSalvando] = useState(false)
+
+  async function apagar() {
+    setSalvando(true)
+    const resultado = await apagarLinha(cliente, 'itens', item.id)
+    setSalvando(false)
+    if (resultado.falha !== null) {
+      setErro(resultado.falha)
+      return
+    }
+    oferecerDesfazer(`"${original.nome}" foi apagado`, resultado.restaurar)
+    aoTerminar()
+  }
 
   async function executar(consulta: Parameters<typeof gravar>[0]) {
     setSalvando(true)
@@ -307,7 +322,7 @@ function EditarItem({ cliente, item, aoTerminar, aoCancelar }: EditarProps) {
         <BotaoApagar
           pergunta={`Apagar "${original.nome}" da lista?`}
           desativado={salvando}
-          aoApagar={() => void executar(cliente.from('itens').delete().eq('id', item.id).select('id'))}
+          aoApagar={() => void apagar()}
         />
       </form>
     </Painel>

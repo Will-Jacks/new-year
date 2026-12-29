@@ -739,12 +739,57 @@ img.avatar {
 }
 
 .transferencias li {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto 1fr;
   align-items: center;
-  gap: 14px;
+  gap: 12px 14px;
   padding: 16px;
   border-radius: 20px;
   background: var(--dourado-claro);
+}
+
+.transferencias .botao {
+  grid-column: 1 / -1;
+  min-height: 46px;
+}
+
+.botao.claro {
+  background: rgb(255 255 255 / 0.65);
+  color: var(--tinta);
+}
+
+.transferencias .paga {
+  background: var(--papel);
+}
+
+.paga .caminho {
+  opacity: 0.6;
+}
+
+.selo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #14704f;
+  font-weight: 700;
+}
+
+.paga .botao-texto {
+  justify-self: end;
+  padding: 0;
+  color: var(--cinza);
+}
+
+.titulo-contado {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.titulo-contado span {
+  color: var(--cinza);
+  font-weight: 600;
 }
 
 .transferencias p {
@@ -1172,9 +1217,9 @@ img.avatar {
   }
 }
 
-/* Versão nova */
+/* Faixas sobre as abas: versão nova e desfazer */
 
-.versao-nova {
+.faixa {
   position: fixed;
   inset: auto 12px calc(94px + env(safe-area-inset-bottom));
   z-index: 2;
@@ -1191,7 +1236,7 @@ img.avatar {
   box-shadow: 0 10px 28px rgb(0 0 0 / 0.3);
 }
 
-.versao-nova button {
+.faixa button {
   flex: none;
   min-height: 44px;
   padding: 0 18px;
@@ -1200,6 +1245,15 @@ img.avatar {
   background: var(--dourado);
   color: var(--tinta);
   font-weight: 700;
+}
+
+.faixa span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.faixa.desfazer {
+  z-index: 3;
 }
 
 /* Entrada e recados: tela toda verde */

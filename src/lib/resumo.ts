@@ -1,7 +1,7 @@
 import type { Acerto } from './acerto'
 import { formatarReais } from './dinheiro'
 import { chaveParaCopiar } from './pix'
-import type { Participante } from './tipos'
+import type { Participante, Quitacao } from './tipos'
 
 /** "R$ 33,33", ou "R$ 33,33 ou R$ 33,34" quando sobram centavos. */
 export function textoDaParte({ pessoas }: Acerto): string {
@@ -10,7 +10,16 @@ export function textoDaParte({ pessoas }: Acerto): string {
 }
 
 /** Texto para o WhatsApp, onde *asteriscos* viram negrito. */
-export function montarResumo(nomeDaLista: string, acerto: Acerto, participantes: Participante[]): string {
+export function montarResumo(
+  nomeDaLista: string,
+  acerto: Acerto,
+  participantes: Participante[],
+  quitacoes: Quitacao[],
+): string {
+  const nomeDe = (id: string) => participantes.find((p) => p.id === id)?.nome ?? ''
+  const pagas = quitacoes.map(
+    (q) => `${nomeDe(q.de_id)} pagou ${formatarReais(q.valor_centavos)} para ${nomeDe(q.para_id)}`,
+  )
   const transferencias = acerto.transferencias.map(
     (t) => `${t.de.nome} paga ${formatarReais(t.valor)} para ${t.para.nome}`,
   )
@@ -27,8 +36,9 @@ export function montarResumo(nomeDaLista: string, acerto: Acerto, participantes:
       return `${p.pessoa.nome}: ${formatarReais(p.pagou)}${parte}`
     }),
     '',
-    '*Transferências*',
-    ...(transferencias.length > 0 ? transferencias : ['Ninguém deve nada.']),
+    pagas.length > 0 ? '*Falta pagar*' : '*Transferências*',
+    ...(transferencias.length > 0 ? transferencias : [pagas.length > 0 ? 'Nada, tudo pago!' : 'Ninguém deve nada.']),
+    ...(pagas.length > 0 ? ['', '*Já pago*', ...pagas] : []),
     ...(pix.length > 0 ? ['', '*Pix*', ...pix] : []),
   ].join('\n')
 }

@@ -1,11 +1,13 @@
 type Pessoa = { id: string; nome: string }
 type Pago = { participante_id: string; valor_centavos: number; dividido_por: string[] | null }
+type Quitado = { de_id: string; para_id: string; valor_centavos: number }
 
 export type Transferencia = { de: Pessoa; para: Pessoa; valor: number }
 export type Acerto = {
   total: number
   /** Todas as compras são de todo mundo. */
   divisaoIgual: boolean
+  /** `saldo` é o que falta: já desconta o que foi quitado. */
   pessoas: { pessoa: Pessoa; pagou: number; parte: number; saldo: number }[]
   transferencias: Transferencia[]
 }
@@ -18,9 +20,10 @@ export function quemDivide<P extends { id: string }>(participantes: P[], dividid
 
 /**
  * Todos os valores são inteiros em centavos.
+ * `quitacoes` são transferências já feitas entre pessoas: mudam os saldos, não o total nem as partes.
  * `participantes` deve vir na ordem de `criado_em` e depois `id`: os primeiros ficam com os centavos que sobram.
  */
-export function calcularAcerto(participantes: Pessoa[], pagamentos: Pago[]): Acerto {
+export function calcularAcerto(participantes: Pessoa[], pagamentos: Pago[], quitacoes: Quitado[] = []): Acerto {
   const total = pagamentos.reduce((soma, p) => soma + p.valor_centavos, 0)
   if (participantes.length === 0) return { total, divisaoIgual: true, pessoas: [], transferencias: [] }
 
@@ -46,7 +49,12 @@ export function calcularAcerto(participantes: Pessoa[], pagamentos: Pago[]): Ace
       .filter((p) => p.participante_id === pessoa.id)
       .reduce((soma, p) => soma + p.valor_centavos, 0)
     const parte = partes.get(pessoa.id)!
-    return { pessoa, pagou, parte, saldo: pagou - parte }
+    const quitado = quitacoes.reduce(
+      (soma, q) =>
+        soma + (q.de_id === pessoa.id ? q.valor_centavos : 0) - (q.para_id === pessoa.id ? q.valor_centavos : 0),
+      0,
+    )
+    return { pessoa, pagou, parte, saldo: pagou - parte + quitado }
   })
 
   const abertos = pessoas.map(({ pessoa, saldo }) => ({ pessoa, saldo }))

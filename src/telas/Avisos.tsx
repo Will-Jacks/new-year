@@ -1,8 +1,10 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { BotaoApagar } from '../componentes/BotaoApagar'
+import { useDesfazer } from '../componentes/Desfazer'
 import { Icone } from '../componentes/Icone'
 import { Painel } from '../componentes/Painel'
+import { apagarLinha } from '../lib/apagar'
 import { gravar } from '../lib/gravar'
 import type { Aviso } from '../lib/tipos'
 
@@ -114,7 +116,20 @@ function FormularioAviso({ cliente, listaId, aviso, aoTerminar, aoCancelar }: Fo
   const [titulo, setTitulo] = useState(aviso?.titulo ?? '')
   const [texto, setTexto] = useState(aviso?.texto ?? '')
   const [erro, setErro] = useState('')
+  const oferecerDesfazer = useDesfazer()
   const [salvando, setSalvando] = useState(false)
+
+  async function apagar() {
+    setSalvando(true)
+    const resultado = await apagarLinha(cliente, 'avisos', original!.id)
+    setSalvando(false)
+    if (resultado.falha !== null) {
+      setErro(resultado.falha)
+      return
+    }
+    oferecerDesfazer('Aviso apagado', resultado.restaurar)
+    aoTerminar()
+  }
 
   async function executar(consulta: Parameters<typeof gravar>[0]) {
     setSalvando(true)
@@ -170,13 +185,7 @@ function FormularioAviso({ cliente, listaId, aviso, aoTerminar, aoCancelar }: Fo
         <button type="button" className="botao-texto" onClick={aoCancelar}>
           Cancelar
         </button>
-        {original && (
-          <BotaoApagar
-            pergunta="Apagar este aviso?"
-            desativado={salvando}
-            aoApagar={() => void executar(cliente.from('avisos').delete().eq('id', original.id).select('id'))}
-          />
-        )}
+        {original && <BotaoApagar pergunta="Apagar este aviso?" desativado={salvando} aoApagar={() => void apagar()} />}
       </form>
     </Painel>
   )

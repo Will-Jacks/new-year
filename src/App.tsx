@@ -19,7 +19,7 @@ export function App() {
     <>
       <ListaAberta key={codigo} listaId={codigo} />
       {temVersaoNova && (
-        <div className="versao-nova" role="status">
+        <div className="faixa versao-nova" role="status">
           <span>Saiu uma versão nova</span>
           <button onClick={() => location.reload()}>Atualizar</button>
         </div>

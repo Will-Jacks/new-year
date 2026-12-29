@@ -20,7 +20,7 @@ async function buscarVersaoNova(): Promise<string | null> {
 
 /** Alguém está no meio de alguma coisa que recarregar perderia. */
 function estaEditando(): boolean {
-  if (document.querySelector('dialog[open]')) return true
+  if (document.querySelector('dialog[open], .desfazer')) return true
   const campos = document.querySelectorAll<HTMLInputElement>('input:not([type="checkbox"]), textarea')
   return [...campos].some((c) => c.value !== '')
 }

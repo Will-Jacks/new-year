@@ -5,30 +5,42 @@ import { Icone } from '../componentes/Icone'
 import { calcularAcerto } from '../lib/acerto'
 import { formatarReais } from '../lib/dinheiro'
 import { montarResumo, textoDaParte } from '../lib/resumo'
-import type { Pagamento, Participante } from '../lib/tipos'
+import type { Pagamento, Participante, Quitacao } from '../lib/tipos'
 import { Pix } from './Pix'
+import { Transferencias } from './Transferencias'
 
 type Props = {
   cliente: SupabaseClient
+  listaId: string
   nomeDaLista: string
   participantes: Participante[]
   pagamentos: Pagamento[]
+  quitacoes: Quitacao[]
   euId: string
   recarregar: () => Promise<void>
 }
 
-export function TelaAcerto({ cliente, nomeDaLista, participantes, pagamentos, euId, recarregar }: Props) {
+export function TelaAcerto({
+  cliente,
+  listaId,
+  nomeDaLista,
+  participantes,
+  pagamentos,
+  quitacoes,
+  euId,
+  recarregar,
+}: Props) {
   // Guarda o texto copiado: se os valores mudarem, o botão volta a "Copiar resumo".
   const [copiado, setCopiado] = useState('')
   const [copiaManual, setCopiaManual] = useState(false)
 
-  const acerto = calcularAcerto(participantes, pagamentos)
-  const resumo = montarResumo(nomeDaLista, acerto, participantes)
+  const acerto = calcularAcerto(participantes, pagamentos, quitacoes)
+  const resumo = montarResumo(nomeDaLista, acerto, participantes, quitacoes)
   const partes = textoDaParte(acerto)
 
   const pix = <Pix cliente={cliente} participantes={participantes} euId={euId} recarregar={recarregar} />
 
-  if (acerto.total === 0) {
+  if (acerto.total === 0 && quitacoes.length === 0) {
     return (
       <>
         <div className="vazio">
@@ -83,27 +95,15 @@ export function TelaAcerto({ cliente, nomeDaLista, participantes, pagamentos, eu
 
       {pix}
 
-      <section className="bloco">
-        <h2>Quem paga quem</h2>
-        {acerto.transferencias.length === 0 ? (
-          <p>Ninguém deve nada.</p>
-        ) : (
-          <ul className="transferencias">
-            {acerto.transferencias.map((t) => (
-              <li key={`${t.de.id}-${t.para.id}`}>
-                <span className="caminho" aria-hidden="true">
-                  <Avatar id={t.de.id} participantes={participantes} />
-                  <Icone nome="seta" />
-                  <Avatar id={t.para.id} participantes={participantes} />
-                </span>
-                <p>
-                  {t.de.nome} paga <strong>{formatarReais(t.valor)}</strong> para {t.para.nome}
-                </p>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      <Transferencias
+        cliente={cliente}
+        listaId={listaId}
+        participantes={participantes}
+        transferencias={acerto.transferencias}
+        quitacoes={quitacoes}
+        euId={euId}
+        recarregar={recarregar}
+      />
 
       <section className="bloco">
         <h2>Por pessoa</h2>

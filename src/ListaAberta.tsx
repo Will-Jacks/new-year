@@ -1,10 +1,11 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Avatar } from './componentes/Avatar'
+import { ComDesfazer } from './componentes/Desfazer'
 import { Icone } from './componentes/Icone'
 import { lerIdentidade, salvarIdentidade } from './lib/identidade'
 import { criarCliente } from './lib/supabase'
-import type { Aviso as AvisoDoGrupo, Item, Lista, Pagamento, Participante } from './lib/tipos'
+import type { Aviso as AvisoDoGrupo, Item, Lista, Pagamento, Participante, Quitacao } from './lib/tipos'
 import { Aviso } from './telas/Aviso'
 import { Avisos } from './telas/Avisos'
 import { Carregando } from './telas/Carregando'
@@ -19,6 +20,7 @@ type Dados = {
   itens: Item[]
   pagamentos: Pagamento[]
   avisos: AvisoDoGrupo[]
+  quitacoes: Quitacao[]
 }
 
 const ABAS = [
@@ -54,10 +56,10 @@ async function buscarDados(
   let prontas = 0
   const contar = async <T,>(consulta: PromiseLike<T>): Promise<T> => {
     const resposta = await consulta
-    aoAvancar(++prontas / 5)
+    aoAvancar(++prontas / 6)
     return resposta
   }
-  const [lista, participantes, itens, pagamentos, avisos] = await Promise.all([
+  const [lista, participantes, itens, pagamentos, avisos, quitacoes] = await Promise.all([
     contar(cliente.from('listas').select('id, nome').eq('id', listaId).maybeSingle()),
     contar(cliente.from('participantes').select('id, nome, pix').order('criado_em').order('id')),
     contar(
@@ -75,8 +77,11 @@ async function buscarDados(
         .order('id'),
     ),
     contar(cliente.from('avisos').select('id, titulo, texto').order('criado_em').order('id')),
+    contar(
+      cliente.from('quitacoes').select('id, de_id, para_id, valor_centavos, numero').order('criado_em').order('id'),
+    ),
   ])
-  const erro = lista.error ?? participantes.error ?? itens.error ?? pagamentos.error ?? avisos.error
+  const erro = lista.error ?? participantes.error ?? itens.error ?? pagamentos.error ?? avisos.error ?? quitacoes.error
   if (erro) throw erro
   return {
     lista: lista.data,
@@ -84,6 +89,7 @@ async function buscarDados(
     itens: itens.data ?? [],
     pagamentos: pagamentos.data ?? [],
     avisos: avisos.data ?? [],
+    quitacoes: quitacoes.data ?? [],
   }
 }
 
@@ -178,7 +184,7 @@ export function ListaAberta({ listaId }: { listaId: string }) {
     )
   }
 
-  const { lista, itens, pagamentos, avisos } = dados
+  const { lista, itens, pagamentos, avisos, quitacoes } = dados
   const participantes = dados.participantes.map((p) => ({ ...p, foto: fotos[p.id] }))
   if (!lista) return <Aviso>Link inválido. Peça o link no grupo.</Aviso>
 
@@ -213,53 +219,63 @@ export function ListaAberta({ listaId }: { listaId: string }) {
   const comuns = { cliente, listaId, participantes, recarregar }
 
   return (
-    <div className="app" style={{ '--tema': cor } as CSSProperties}>
-      <header className="topo">
-        <span className="topo-icone">
-          <Icone nome={icone} />
-        </span>
-        <div>
-          <p>{lista.nome}</p>
-          <h1>{titulo}</h1>
-        </div>
-        <button className="trocar" onClick={() => setTrocando(true)} aria-label={`Você é ${eu.nome}. Trocar`}>
-          <Avatar id={eu.id} participantes={participantes} />
-        </button>
-      </header>
-      {falhou && (
-        <p className="sem-conexao" role="status">
-          Sem conexão. A lista pode estar desatualizada.
-        </p>
-      )}
-      <main className="com-abas">
-        {aba === 'Compras' && (
-          <TelaLista {...comuns} itens={itens.filter((i) => !i.para_levar)} mudarNaTela={mudarItemNaTela} />
-        )}
-        {aba === 'Levar' && (
-          <TelaLista {...comuns} paraLevar itens={itens.filter((i) => i.para_levar)} mudarNaTela={mudarItemNaTela}>
-            <Avisos cliente={cliente} listaId={listaId} avisos={avisos} recarregar={recarregar} />
-          </TelaLista>
-        )}
-        {aba === 'Pagamentos' && <TelaPagamentos {...comuns} pagamentos={pagamentos} euId={eu.id} />}
-        {aba === 'Acerto' && <TelaAcerto {...comuns} nomeDaLista={lista.nome} pagamentos={pagamentos} euId={eu.id} />}
-      </main>
-      <nav className="abas">
-        {ABAS.map(({ nome, icone }) => (
-          <button
-            key={nome}
-            aria-current={nome === aba ? 'page' : undefined}
-            onClick={() => {
-              setAba(nome)
-              guardarAba(nome)
-              window.scrollTo(0, 0)
-            }}
-          >
+    <ComDesfazer recarregar={recarregar}>
+      <div className="app" style={{ '--tema': cor } as CSSProperties}>
+        <header className="topo">
+          <span className="topo-icone">
             <Icone nome={icone} />
-            {nome}
+          </span>
+          <div>
+            <p>{lista.nome}</p>
+            <h1>{titulo}</h1>
+          </div>
+          <button className="trocar" onClick={() => setTrocando(true)} aria-label={`Você é ${eu.nome}. Trocar`}>
+            <Avatar id={eu.id} participantes={participantes} />
           </button>
-        ))}
-      </nav>
-    </div>
+        </header>
+        {falhou && (
+          <p className="sem-conexao" role="status">
+            Sem conexão. A lista pode estar desatualizada.
+          </p>
+        )}
+        <main className="com-abas">
+          {aba === 'Compras' && (
+            <TelaLista {...comuns} itens={itens.filter((i) => !i.para_levar)} mudarNaTela={mudarItemNaTela} />
+          )}
+          {aba === 'Levar' && (
+            <TelaLista {...comuns} paraLevar itens={itens.filter((i) => i.para_levar)} mudarNaTela={mudarItemNaTela}>
+              <Avisos cliente={cliente} listaId={listaId} avisos={avisos} recarregar={recarregar} />
+            </TelaLista>
+          )}
+          {aba === 'Pagamentos' && <TelaPagamentos {...comuns} pagamentos={pagamentos} euId={eu.id} />}
+          {aba === 'Acerto' && (
+            <TelaAcerto
+              {...comuns}
+              quitacoes={quitacoes}
+              nomeDaLista={lista.nome}
+              pagamentos={pagamentos}
+              euId={eu.id}
+            />
+          )}
+        </main>
+        <nav className="abas">
+          {ABAS.map(({ nome, icone }) => (
+            <button
+              key={nome}
+              aria-current={nome === aba ? 'page' : undefined}
+              onClick={() => {
+                setAba(nome)
+                guardarAba(nome)
+                window.scrollTo(0, 0)
+              }}
+            >
+              <Icone nome={icone} />
+              {nome}
+            </button>
+          ))}
+        </nav>
+      </div>
+    </ComDesfazer>
   )
 }
 

@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { useState, type FormEvent } from 'react'
 import { Avatar } from '../componentes/Avatar'
 import { BotaoApagar } from '../componentes/BotaoApagar'
+import { useDesfazer } from '../componentes/Desfazer'
 import { Icone } from '../componentes/Icone'
 import { Painel } from '../componentes/Painel'
 import { gravar } from '../lib/gravar'
@@ -99,14 +100,22 @@ function FormularioPix({ cliente, pessoas, euId, aoTerminar, aoCancelar }: Formu
   const [quem, setQuem] = useState((pessoas.find((p) => p.id === euId) ?? pessoas[0]).id)
   const [chave, setChave] = useState(original?.pix ?? '')
   const [erro, setErro] = useState('')
+  const oferecerDesfazer = useDesfazer()
   const [salvando, setSalvando] = useState(false)
+
+  const gravarPix = (pix: string | null) =>
+    gravar(cliente.from('participantes').update({ pix }).eq('id', quem).select('id'))
 
   async function guardar(pix: string | null) {
     setSalvando(true)
-    const falha = await gravar(cliente.from('participantes').update({ pix }).eq('id', quem).select('id'))
+    const falha = await gravarPix(pix)
     setSalvando(false)
-    if (falha) setErro(falha)
-    else aoTerminar()
+    if (falha) {
+      setErro(falha)
+      return
+    }
+    if (pix === null && original) oferecerDesfazer(`Pix de ${original.nome} apagado`, () => gravarPix(original.pix))
+    aoTerminar()
   }
 
   function salvar(evento: FormEvent) {

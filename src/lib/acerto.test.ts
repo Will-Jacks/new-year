@@ -104,3 +104,28 @@ test('ignora participantes que não existem mais', () => {
   expect(calcular([ana, bruno], [pagou('a', 1000, ['b', 'x'])]).partes).toEqual([0, 1000])
   expect(calcular([ana, bruno], [pagou('a', 1000, ['x'])]).partes).toEqual([500, 500])
 })
+
+const quitou = (de_id: string, para_id: string, valor_centavos: number) => ({ de_id, para_id, valor_centavos })
+
+test('transferência já paga sai da lista e zera os dois saldos', () => {
+  const pagamentos = [pagou('a', 9000)]
+  const acerto = calcularAcerto([ana, bruno, caio], pagamentos, [quitou('b', 'a', 3000)])
+  expect(acerto.total).toBe(9000)
+  expect(acerto.pessoas.map((p) => p.saldo)).toEqual([3000, 0, -3000])
+  expect(acerto.transferencias.map((t) => [t.de.nome, t.para.nome, t.valor])).toEqual([['Caio', 'Ana', 3000]])
+})
+
+test('compra nova depois de quitar cobra só a diferença', () => {
+  const pagamentos = [pagou('a', 9000), pagou('a', 300)]
+  const quitacoes = [quitou('b', 'a', 3000), quitou('c', 'a', 3000)]
+  expect(calcular([ana, bruno, caio], pagamentos, quitacoes).transferencias).toEqual([
+    ['Bruno', 'Ana', 100],
+    ['Caio', 'Ana', 100],
+  ])
+})
+
+test('se a compra diminui depois de quitar, quem recebeu devolve', () => {
+  expect(calcular([ana, bruno], [pagou('a', 2000)], [quitou('b', 'a', 3000)]).transferencias).toEqual([
+    ['Ana', 'Bruno', 2000],
+  ])
+})

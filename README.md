@@ -28,7 +28,10 @@ Projeto pessoal, feito para um grupo de amigos. Não é um modelo para reutiliza
 **Acerto**
 
 - Quanto cabe a cada um e quais transferências zeram as contas.
+- Marcar cada transferência como paga. Uma compra nova depois disso cobra só a diferença.
 - Chaves Pix com botão de copiar e resumo pronto para o WhatsApp.
+
+Tudo o que é apagado pode ser desfeito por alguns segundos.
 
 ## Como o acerto é calculado
 
