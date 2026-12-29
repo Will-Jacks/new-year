@@ -107,6 +107,10 @@ small {
   line-height: 1.25;
 }
 
+img.avatar {
+  object-fit: cover;
+}
+
 /* Botões */
 
 .botao {

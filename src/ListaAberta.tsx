@@ -57,6 +57,7 @@ export function ListaAberta({ listaId }: { listaId: string }) {
   const [euId, setEuId] = useState(() => lerIdentidade(listaId))
   const [trocando, setTrocando] = useState(false)
   const [aba, setAba] = useState<(typeof ABAS)[number]['nome']>('Lista')
+  const [fotos, setFotos] = useState<Record<string, string>>({})
   const ultimaBusca = useRef(0)
 
   const recarregar = useCallback(async () => {
@@ -100,6 +101,19 @@ export function ListaAberta({ listaId }: { listaId: string }) {
     }
   }, [cliente, listaId, recarregar])
 
+  // As fotos são pesadas: busca só ao abrir e quando muda quem está na lista, não a cada aviso.
+  const idsDosParticipantes = dados?.participantes.map((p) => p.id).join()
+  useEffect(() => {
+    if (typeof cliente === 'string' || !idsDosParticipantes) return
+    void cliente
+      .from('participantes')
+      .select('id, foto')
+      .not('foto', 'is', null)
+      .then(({ data }) => {
+        if (data) setFotos(Object.fromEntries(data.map((p) => [p.id, p.foto])))
+      })
+  }, [cliente, idsDosParticipantes])
+
   if (typeof cliente === 'string') return <Aviso>{cliente}</Aviso>
 
   if (!dados) {
@@ -123,7 +137,8 @@ export function ListaAberta({ listaId }: { listaId: string }) {
     )
   }
 
-  const { lista, participantes, itens, pagamentos } = dados
+  const { lista, itens, pagamentos } = dados
+  const participantes = dados.participantes.map((p) => ({ ...p, foto: fotos[p.id] }))
   if (!lista) return <Aviso>Link inválido. Peça o link no grupo.</Aviso>
 
   const eu = participantes.find((p) => p.id === euId)

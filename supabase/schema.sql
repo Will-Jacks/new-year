@@ -8,6 +8,8 @@ create table public.participantes (
   id uuid primary key default gen_random_uuid(),
   lista_id uuid not null references public.listas (id) on delete cascade,
   nome text not null check (char_length(trim(nome)) between 1 and 40),
+  -- Foto pequena do avatar, em data URL; null = mostra a inicial
+  foto text check (foto like 'data:image/%' and char_length(foto) < 60000),
   criado_em timestamptz not null default now()
 );
 

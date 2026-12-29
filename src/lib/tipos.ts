@@ -2,7 +2,7 @@ import type { Refeicao } from './refeicoes'
 
 export type Lista = { id: string; nome: string }
 
-export type Participante = { id: string; nome: string }
+export type Participante = { id: string; nome: string; foto?: string }
 
 export type Item = {
   id: string
