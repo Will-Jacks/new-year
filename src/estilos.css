@@ -339,19 +339,19 @@ img.avatar {
   margin: 10px 18px 0;
 }
 
-/* Refeições */
+/* Refeições e categorias */
 
-.refeicoes {
+.grupos {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
 
-.adicionar .refeicoes {
+.adicionar .grupos {
   margin-top: 12px;
 }
 
-.refeicoes button {
+.grupos button {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -364,12 +364,12 @@ img.avatar {
   font-weight: 600;
 }
 
-.refeicoes button[aria-pressed='true'] {
+.grupos button[aria-pressed='true'] {
   background: var(--garrafa);
   color: var(--papel);
 }
 
-.refeicoes .icone,
+.grupos .icone,
 .secao header .icone {
   width: 20px;
   height: 20px;

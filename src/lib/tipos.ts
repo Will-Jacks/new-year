@@ -1,4 +1,4 @@
-import type { Refeicao } from './refeicoes'
+import type { Categoria, Refeicao } from './grupos'
 
 export type Lista = { id: string; nome: string }
 
@@ -11,6 +11,8 @@ export type Item = {
   responsavel_id: string | null
   comprado: boolean
   refeicao: Refeicao | null
+  /** Só no que levar. null = Outros. */
+  categoria: Categoria | null
   /** true = checklist do que levar de casa; false = lista de compras. */
   para_levar: boolean
 }

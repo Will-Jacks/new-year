@@ -46,7 +46,7 @@ Pensado primeiro para celular (largura de 360 px), em português, com quatro aba
 
 - Checklist do que o grupo leva de casa (como a AirFryer), separado da lista de compras.
 - Cada item tem um checkbox de separado, nome, quantidade e quem vai levar.
-- Mesmo funcionamento da Lista, sem refeições.
+- Mesmo funcionamento da Lista, separado por categoria: Cozinha e bar, Decoração e festa, Praia, Cama e banho, Som e jogos, Saúde e limpeza e Outros. As categorias vazias também aparecem, para lembrar o que falta.
 
 ### Pagamentos
 
@@ -121,6 +121,8 @@ create table public.itens (
   refeicao text check (refeicao in ('ceia', 'cafe', 'almoco', 'jantar')),
   -- true = checklist do que levar de casa; false = lista de compras
   para_levar boolean not null default false,
+  -- Categoria do que levar; null = Outros
+  categoria text check (categoria in ('cozinha', 'festa', 'praia', 'cama_banho', 'lazer', 'saude_limpeza')),
   criado_em timestamptz not null default now()
 );
 
@@ -252,7 +254,7 @@ No deploy, cadastrar as mesmas duas variáveis na Vercel.
 
 ## Fora do escopo
 
-Login, criar listas pela interface, preço por item, divisão com pesos diferentes, parcelas, pagamento por Pix, modo offline, notificações e categorias além das refeições.
+Login, criar listas pela interface, preço por item, divisão com pesos diferentes, parcelas, pagamento por Pix, modo offline, notificações e categorias criadas pela interface.
 
 ## Atenção
 

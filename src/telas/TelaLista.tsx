@@ -2,11 +2,11 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { useState, type FormEvent } from 'react'
 import { Avatar } from '../componentes/Avatar'
 import { BotaoApagar } from '../componentes/BotaoApagar'
-import { EscolherRefeicao } from '../componentes/EscolherRefeicao'
+import { EscolherGrupo } from '../componentes/EscolherGrupo'
 import { Icone } from '../componentes/Icone'
 import { Painel } from '../componentes/Painel'
 import { gravar } from '../lib/gravar'
-import { REFEICOES, type Refeicao } from '../lib/refeicoes'
+import { CATEGORIAS, REFEICOES, type Grupo } from '../lib/grupos'
 import type { Item, Participante } from '../lib/tipos'
 
 type Props = {
@@ -16,7 +16,7 @@ type Props = {
   itens: Item[]
   recarregar: () => Promise<void>
   mudarNaTela: (id: string, campos: Partial<Item>) => void
-  /** Mostra o checklist do que levar de casa, sem refeições, em vez da lista de compras. */
+  /** Mostra o checklist do que levar de casa, por categoria, em vez da lista de compras. */
   paraLevar?: boolean
 }
 
@@ -32,16 +32,18 @@ export function TelaLista({
   const [nome, setNome] = useState('')
   const [quantidade, setQuantidade] = useState('')
   const [erro, setErro] = useState('')
-  const [refeicao, setRefeicao] = useState<Refeicao | null>(null)
+  const [grupo, setGrupo] = useState<Grupo | null>(null)
   const [erroDaLista, setErroDaLista] = useState('')
   const [salvando, setSalvando] = useState(false)
   const [editandoId, setEditandoId] = useState<string | null>(null)
 
   const comprados = itens.filter((i) => i.comprado)
   const ordenados = [...itens.filter((i) => !i.comprado), ...comprados]
-  const secoes = [...REFEICOES, { id: null, nome: 'Outros', icone: 'outros' } as const]
-    .map((secao) => ({ ...secao, itens: ordenados.filter((i) => i.refeicao === secao.id) }))
-    .filter((secao) => secao.itens.length > 0)
+  const campoDoGrupo = paraLevar ? 'categoria' : 'refeicao'
+  const secoes = [...(paraLevar ? CATEGORIAS : REFEICOES), { id: null, nome: 'Outros', icone: 'outros' } as const]
+    .map((secao) => ({ ...secao, itens: ordenados.filter((i) => i[campoDoGrupo] === secao.id) }))
+    // No que levar, as categorias vazias também aparecem, para lembrar o que falta.
+    .filter((secao) => secao.itens.length > 0 || (paraLevar && itens.length > 0 && secao.id !== null))
   const textoDeQuemLeva = (item: Item) => {
     const pessoa = participantes.find((p) => p.id === item.responsavel_id)
     return pessoa ? `${pessoa.nome} leva` : 'Quem vai levar?'
@@ -64,7 +66,7 @@ export function TelaLista({
           lista_id: listaId,
           nome: nome.trim(),
           quantidade: quantidade.trim(),
-          refeicao,
+          [campoDoGrupo]: grupo,
           para_levar: paraLevar,
         })
         .select('id'),
@@ -122,7 +124,7 @@ export function TelaLista({
             <Icone nome="mais" />
           </button>
         </div>
-        {!paraLevar && nome.trim() && <EscolherRefeicao valor={refeicao} aoMudar={setRefeicao} />}
+        {nome.trim() && <EscolherGrupo paraLevar={paraLevar} valor={grupo} aoMudar={setGrupo} />}
         <p className="erro" role="alert">
           {erro}
         </p>
@@ -146,65 +148,65 @@ export function TelaLista({
       )}
 
       {secoes.map(({ id, nome: titulo, icone, itens: daSecao }) => (
-        <section key={id} className="secao" aria-label={paraLevar ? 'O que levar' : titulo}>
-          {!paraLevar && (
-            <header>
-              <Icone nome={icone} />
-              <h2>{titulo}</h2>
-              <span>
-                {daSecao.filter((i) => i.comprado).length} de {daSecao.length}
-              </span>
-            </header>
-          )}
-          <ul className="itens">
-            {daSecao.map((item) => (
-              <li key={item.id} className={item.comprado ? 'item comprado' : 'item'}>
-                <label className="marcar">
-                  <input
-                    type="checkbox"
-                    checked={item.comprado}
-                    onChange={(e) => void mudar(item.id, { comprado: e.target.checked })}
-                  />
-                  <span className="marca">
-                    <Icone nome="certo" />
-                  </span>
-                  <span className="texto">
-                    <strong>{item.nome}</strong>
-                    {item.quantidade && <small>{item.quantidade}</small>}
-                    {paraLevar && <small>{textoDeQuemLeva(item)}</small>}
-                  </span>
-                </label>
-                <span className="quem-leva">
-                  {item.responsavel_id ? (
-                    <Avatar id={item.responsavel_id} participantes={participantes} />
-                  ) : (
-                    <span className="avatar sem-dono">
-                      <Icone nome="pessoa" />
+        <section key={id} className="secao" aria-label={titulo}>
+          <header>
+            <Icone nome={icone} />
+            <h2>{titulo}</h2>
+            <span>
+              {daSecao.length === 0 ? 'Vazia' : `${daSecao.filter((i) => i.comprado).length} de ${daSecao.length}`}
+            </span>
+          </header>
+          {daSecao.length > 0 && (
+            <ul className="itens">
+              {daSecao.map((item) => (
+                <li key={item.id} className={item.comprado ? 'item comprado' : 'item'}>
+                  <label className="marcar">
+                    <input
+                      type="checkbox"
+                      checked={item.comprado}
+                      onChange={(e) => void mudar(item.id, { comprado: e.target.checked })}
+                    />
+                    <span className="marca">
+                      <Icone nome="certo" />
                     </span>
-                  )}
-                  <select
-                    aria-label={`Quem leva ${item.nome}`}
-                    value={item.responsavel_id ?? ''}
-                    onChange={(e) => void mudar(item.id, { responsavel_id: e.target.value || null })}
+                    <span className="texto">
+                      <strong>{item.nome}</strong>
+                      {item.quantidade && <small>{item.quantidade}</small>}
+                      {paraLevar && <small>{textoDeQuemLeva(item)}</small>}
+                    </span>
+                  </label>
+                  <span className="quem-leva">
+                    {item.responsavel_id ? (
+                      <Avatar id={item.responsavel_id} participantes={participantes} />
+                    ) : (
+                      <span className="avatar sem-dono">
+                        <Icone nome="pessoa" />
+                      </span>
+                    )}
+                    <select
+                      aria-label={`Quem leva ${item.nome}`}
+                      value={item.responsavel_id ?? ''}
+                      onChange={(e) => void mudar(item.id, { responsavel_id: e.target.value || null })}
+                    >
+                      <option value="">Quem leva?</option>
+                      {participantes.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.nome}
+                        </option>
+                      ))}
+                    </select>
+                  </span>
+                  <button
+                    className="botao-icone"
+                    onClick={() => setEditandoId(item.id)}
+                    aria-label={`Editar ${item.nome}`}
                   >
-                    <option value="">Quem leva?</option>
-                    {participantes.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.nome}
-                      </option>
-                    ))}
-                  </select>
-                </span>
-                <button
-                  className="botao-icone"
-                  onClick={() => setEditandoId(item.id)}
-                  aria-label={`Editar ${item.nome}`}
-                >
-                  <Icone nome="editar" />
-                </button>
-              </li>
-            ))}
-          </ul>
+                    <Icone nome="editar" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
       ))}
 
@@ -242,7 +244,8 @@ function EditarItem({ cliente, item, aoTerminar, aoCancelar }: EditarProps) {
   const [original] = useState(item)
   const [nome, setNome] = useState(item.nome)
   const [quantidade, setQuantidade] = useState(item.quantidade)
-  const [refeicao, setRefeicao] = useState(item.refeicao)
+  const campoDoGrupo = item.para_levar ? 'categoria' : 'refeicao'
+  const [grupo, setGrupo] = useState<Grupo | null>(item[campoDoGrupo])
   const [erro, setErro] = useState('')
   const [salvando, setSalvando] = useState(false)
 
@@ -261,10 +264,10 @@ function EditarItem({ cliente, item, aoTerminar, aoCancelar }: EditarProps) {
       return
     }
     // Só o que mudou, para não sobrescrever a edição de outra pessoa.
-    const campos: Partial<Item> = {}
+    const campos: Record<string, string | null> = {}
     if (nome.trim() !== original.nome) campos.nome = nome.trim()
     if (quantidade.trim() !== original.quantidade) campos.quantidade = quantidade.trim()
-    if (refeicao !== original.refeicao) campos.refeicao = refeicao
+    if (grupo !== original[campoDoGrupo]) campos[campoDoGrupo] = grupo
     if (Object.keys(campos).length === 0) aoCancelar()
     else void executar(cliente.from('itens').update(campos).eq('id', item.id).select('id'))
   }
@@ -286,7 +289,7 @@ function EditarItem({ cliente, item, aoTerminar, aoCancelar }: EditarProps) {
             autoComplete="off"
           />
         </label>
-        {!item.para_levar && <EscolherRefeicao valor={refeicao} aoMudar={setRefeicao} />}
+        <EscolherGrupo paraLevar={item.para_levar} valor={grupo} aoMudar={setGrupo} />
         <p className="erro" role="alert">
           {erro}
         </p>
