@@ -7,6 +7,7 @@ import { criarCliente } from './lib/supabase'
 import type { Aviso as AvisoDoGrupo, Item, Lista, Pagamento, Participante } from './lib/tipos'
 import { Aviso } from './telas/Aviso'
 import { Avisos } from './telas/Avisos'
+import { Carregando } from './telas/Carregando'
 import { QuemEVoce } from './telas/QuemEVoce'
 import { TelaAcerto } from './telas/TelaAcerto'
 import { TelaLista } from './telas/TelaLista'
@@ -27,21 +28,53 @@ const ABAS = [
   { nome: 'Acerto', titulo: 'Acerto de contas', icone: 'acerto', cor: '#7a2f1d' },
 ] as const
 
-async function buscarDados(cliente: SupabaseClient, listaId: string): Promise<Dados> {
+// A aba aberta sobrevive a recarregar a página, inclusive quando o app se atualiza sozinho.
+function lerAba(): (typeof ABAS)[number]['nome'] {
+  try {
+    return ABAS.find((a) => a.nome === sessionStorage.getItem('aba'))?.nome ?? 'Compras'
+  } catch {
+    return 'Compras'
+  }
+}
+
+function guardarAba(nome: string) {
+  try {
+    sessionStorage.setItem('aba', nome)
+  } catch {
+    // Sem sessionStorage, volta sempre para Compras.
+  }
+}
+
+/** `aoAvancar` recebe de 0 a 1, conforme as consultas terminam. */
+async function buscarDados(
+  cliente: SupabaseClient,
+  listaId: string,
+  aoAvancar: (progresso: number) => void,
+): Promise<Dados> {
+  let prontas = 0
+  const contar = async <T,>(consulta: PromiseLike<T>): Promise<T> => {
+    const resposta = await consulta
+    aoAvancar(++prontas / 5)
+    return resposta
+  }
   const [lista, participantes, itens, pagamentos, avisos] = await Promise.all([
-    cliente.from('listas').select('id, nome').eq('id', listaId).maybeSingle(),
-    cliente.from('participantes').select('id, nome, pix').order('criado_em').order('id'),
-    cliente
-      .from('itens')
-      .select('id, nome, quantidade, responsavel_id, comprado, refeicao, categoria, para_levar')
-      .order('criado_em', { ascending: false })
-      .order('id'),
-    cliente
-      .from('pagamentos')
-      .select('id, participante_id, descricao, valor_centavos, dividido_por')
-      .order('criado_em', { ascending: false })
-      .order('id'),
-    cliente.from('avisos').select('id, titulo, texto').order('criado_em').order('id'),
+    contar(cliente.from('listas').select('id, nome').eq('id', listaId).maybeSingle()),
+    contar(cliente.from('participantes').select('id, nome, pix').order('criado_em').order('id')),
+    contar(
+      cliente
+        .from('itens')
+        .select('id, nome, quantidade, responsavel_id, comprado, refeicao, categoria, para_levar')
+        .order('criado_em', { ascending: false })
+        .order('id'),
+    ),
+    contar(
+      cliente
+        .from('pagamentos')
+        .select('id, participante_id, descricao, valor_centavos, dividido_por')
+        .order('criado_em', { ascending: false })
+        .order('id'),
+    ),
+    contar(cliente.from('avisos').select('id, titulo, texto').order('criado_em').order('id')),
   ])
   const erro = lista.error ?? participantes.error ?? itens.error ?? pagamentos.error ?? avisos.error
   if (erro) throw erro
@@ -57,10 +90,11 @@ async function buscarDados(cliente: SupabaseClient, listaId: string): Promise<Da
 export function ListaAberta({ listaId }: { listaId: string }) {
   const [cliente] = useState(() => criarClienteOuErro(listaId))
   const [dados, setDados] = useState<Dados | null>(null)
+  const [progresso, setProgresso] = useState(0)
   const [falhou, setFalhou] = useState(false)
   const [euId, setEuId] = useState(() => lerIdentidade(listaId))
   const [trocando, setTrocando] = useState(false)
-  const [aba, setAba] = useState<(typeof ABAS)[number]['nome']>('Compras')
+  const [aba, setAba] = useState<(typeof ABAS)[number]['nome']>(lerAba)
   const [fotos, setFotos] = useState<Record<string, string>>({})
   const ultimaBusca = useRef(0)
 
@@ -69,7 +103,10 @@ export function ListaAberta({ listaId }: { listaId: string }) {
     // Só a busca mais recente vale: respostas podem chegar fora de ordem.
     const busca = ++ultimaBusca.current
     try {
-      const novos = await buscarDados(cliente, listaId)
+      const novos = await buscarDados(cliente, listaId, (p) =>
+        // Nunca volta atrás, mesmo se outra busca começar.
+        setProgresso((anterior) => Math.max(anterior, p)),
+      )
       if (busca !== ultimaBusca.current) return
       setDados(novos)
       setFalhou(false)
@@ -121,7 +158,7 @@ export function ListaAberta({ listaId }: { listaId: string }) {
   if (typeof cliente === 'string') return <Aviso>{cliente}</Aviso>
 
   if (!dados) {
-    if (!falhou) return <Aviso>Abrindo a lista…</Aviso>
+    if (!falhou) return <Carregando progresso={progresso} />
     return (
       <Aviso
         acao={
@@ -213,6 +250,7 @@ export function ListaAberta({ listaId }: { listaId: string }) {
             aria-current={nome === aba ? 'page' : undefined}
             onClick={() => {
               setAba(nome)
+              guardarAba(nome)
               window.scrollTo(0, 0)
             }}
           >

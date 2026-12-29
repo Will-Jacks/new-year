@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
 import { lerCodigoDoLink } from './lib/link'
+import { useVersaoNova } from './lib/versao'
 import { ListaAberta } from './ListaAberta'
 import { Aviso } from './telas/Aviso'
 
 export function App() {
   const [codigo, setCodigo] = useState(lerCodigoDoLink)
+  const temVersaoNova = useVersaoNova()
 
   useEffect(() => {
     const aoMudar = () => setCodigo(lerCodigoDoLink())
@@ -13,5 +15,15 @@ export function App() {
   }, [])
 
   if (!codigo) return <Aviso>Link inválido. Peça o link no grupo.</Aviso>
-  return <ListaAberta key={codigo} listaId={codigo} />
+  return (
+    <>
+      <ListaAberta key={codigo} listaId={codigo} />
+      {temVersaoNova && (
+        <div className="versao-nova" role="status">
+          <span>Saiu uma versão nova</span>
+          <button onClick={() => location.reload()}>Atualizar</button>
+        </div>
+      )}
+    </>
+  )
 }
